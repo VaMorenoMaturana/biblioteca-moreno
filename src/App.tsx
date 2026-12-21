@@ -45,7 +45,7 @@ function BookVolume({ book, position, height, color, onSelect }: { book: Book; p
 
 function Shelf({ x, z, books, onSelect }: { x: number; z: number; books: Book[]; onSelect: (b: Book) => void }) {
   return <group position={[x, 0, z]}>
-    <mesh position={[0, 2.1, 0]}><boxGeometry args={[4.7, 4.2, .42]} /><meshStandardMaterial color="#24140f" roughness={.72} /></mesh>
+    <mesh position={[0, 2.1, 0]} castShadow receiveShadow><boxGeometry args={[4.7, 4.2, .42]} /><meshStandardMaterial color="#24140f" roughness={.72} /></mesh>
     {[.35, 1.45, 2.55, 3.65].map(y => <mesh key={y} position={[0, y, .28]}><boxGeometry args={[4.8, .13, .85]} /><meshStandardMaterial color={wood} roughness={.42} /></mesh>)}
     {books.slice(0, 12).map((book, i) => {
       const row = Math.floor(i / 4), col = i % 4
@@ -110,11 +110,11 @@ function AtmosphericDust() {
   const points = useRef<THREE.Points>(null)
   const geometry = useMemo(() => {
     const g = new THREE.BufferGeometry()
-    const data = new Float32Array(210 * 3)
-    for (let i=0;i<210;i++) {
-      data[i*3] = Math.sin(i*127.1)*8.8
-      data[i*3+1] = .35 + ((i*37)%510)/100
-      data[i*3+2] = -17 + ((i*53)%260)/10
+    const data = new Float32Array(72 * 3)
+    for (let i=0;i<72;i++) {
+      data[i*3] = Math.sin(i*127.1)*8.5
+      data[i*3+1] = .45 + ((i*37)%490)/100
+      data[i*3+2] = -17 + ((i*53)%250)/10
     }
     g.setAttribute('position', new THREE.BufferAttribute(data,3))
     return g
@@ -123,16 +123,14 @@ function AtmosphericDust() {
   useFrame((_,delta) => {
     const attr = geometry.getAttribute('position') as THREE.BufferAttribute
     const a = attr.array as Float32Array
-    for (let i=0;i<210;i++) {
-      a[i*3+1] += delta * (.025 + (i%5)*.008)
-      a[i*3] += Math.sin(performance.now()*.00025+i)*delta*.012
-      if (a[i*3+1] > 5.45) a[i*3+1] = .3
+    for (let i=0;i<72;i++) {
+      a[i*3+1] += delta * (.018 + (i%4)*.006)
+      if (a[i*3+1] > 5.35) a[i*3+1] = .35
     }
     attr.needsUpdate = true
-    if (points.current) points.current.rotation.y = Math.sin(performance.now()*.00008)*.018
   })
-  return <points ref={points} geometry={geometry}>
-    <pointsMaterial color="#e7d8b8" size={.022} transparent opacity={.34} depthWrite={false} sizeAttenuation/>
+  return <points ref={points} geometry={geometry} frustumCulled={false}>
+    <pointsMaterial color="#e7d8b8" size={.018} transparent opacity={.24} depthWrite={false} sizeAttenuation/>
   </points>
 }
 
@@ -182,49 +180,70 @@ function FirstPersonMovement() {
   const right = useRef(new THREE.Vector3())
   const forward = useRef(new THREE.Vector3())
   const walkTime = useRef(0)
+  const colliders = useMemo(() => [
+    // Libreros laterales
+    { minX:-10.65, maxX:-5.35, minZ:-15.25, maxZ:-12.72 },
+    { minX:5.35, maxX:10.65, minZ:-15.25, maxZ:-12.72 },
+    { minX:-10.65, maxX:-5.35, minZ:-8.25, maxZ:-5.72 },
+    { minX:5.35, maxX:10.65, minZ:-8.25, maxZ:-5.72 },
+    // Librero del muro del fondo
+    { minX:-2.55, maxX:2.55, minZ:-18.1, maxZ:-16.55 },
+    // Mesa central
+    { minX:-1.95, maxX:1.95, minZ:-5.05, maxZ:-2.95 },
+    // Sillones de lectura
+    { minX:-3.95, maxX:-2.35, minZ:-5.05, maxZ:-3.15 },
+    { minX:2.35, maxX:3.95, minZ:-5.05, maxZ:-3.15 },
+    // Columnas interiores del frente
+    { minX:-5.42, maxX:-4.58, minZ:-2.65, maxZ:-1.35 },
+    { minX:4.58, maxX:5.42, minZ:-2.65, maxZ:-1.35 }
+  ], [])
+  const blocked = (x:number,z:number) => {
+    const radius = .38
+    if (x < -10.18 || x > 10.18 || z < -17.18 || z > 9.18) return true
+    return colliders.some(c => x+radius>c.minX && x-radius<c.maxX && z+radius>c.minZ && z-radius<c.maxZ)
+  }
   useEffect(() => {
     const down = (event: KeyboardEvent) => {
-      if (['INPUT', 'TEXTAREA'].includes((event.target as HTMLElement)?.tagName)) return
+      if (['INPUT','TEXTAREA'].includes((event.target as HTMLElement)?.tagName)) return
       const key = event.key.toLowerCase()
-      if (['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(key)) {
+      if (['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright'].includes(key)) {
         keys.current[key] = true
         event.preventDefault()
       }
     }
     const up = (event: KeyboardEvent) => { keys.current[event.key.toLowerCase()] = false }
     const clear = () => { keys.current = {} }
-    window.addEventListener('keydown', down)
-    window.addEventListener('keyup', up)
-    window.addEventListener('blur', clear)
-    document.addEventListener('pointerlockchange', clear)
+    window.addEventListener('keydown',down)
+    window.addEventListener('keyup',up)
+    window.addEventListener('blur',clear)
+    document.addEventListener('pointerlockchange',clear)
     return () => {
-      window.removeEventListener('keydown', down)
-      window.removeEventListener('keyup', up)
-      window.removeEventListener('blur', clear)
-      document.removeEventListener('pointerlockchange', clear)
+      window.removeEventListener('keydown',down)
+      window.removeEventListener('keyup',up)
+      window.removeEventListener('blur',clear)
+      document.removeEventListener('pointerlockchange',clear)
     }
-  }, [])
-  useFrame((_, delta) => {
+  },[])
+  useFrame((_,delta) => {
     if (!document.pointerLockElement || document.querySelector('.overlay')) return
-    const k = keys.current
-    const forwardInput = Number(!!(k.w || k.arrowup)) - Number(!!(k.s || k.arrowdown))
-    const sideInput = Number(!!(k.d || k.arrowright)) - Number(!!(k.a || k.arrowleft))
-    if (!forwardInput && !sideInput) { camera.position.y = THREE.MathUtils.lerp(camera.position.y, 1.65, .12); return }
+    const k=keys.current
+    const f=Number(!!(k.w||k.arrowup))-Number(!!(k.s||k.arrowdown))
+    const side=Number(!!(k.d||k.arrowright))-Number(!!(k.a||k.arrowleft))
+    if (!f&&!side) { camera.position.y=THREE.MathUtils.lerp(camera.position.y,1.65,.12); return }
     camera.getWorldDirection(direction.current)
-    direction.current.y = 0
+    direction.current.y=0
     direction.current.normalize()
-    right.current.crossVectors(direction.current, camera.up).normalize()
-    forward.current.copy(direction.current).multiplyScalar(forwardInput)
-    right.current.multiplyScalar(sideInput)
-    forward.current.add(right.current).normalize().multiplyScalar(Math.min(delta, 0.05) * 4.1)
-    const next = camera.position.clone().add(forward.current)
-    // Colisión perimetral: el punto de vista no puede atravesar los muros.
-    next.x = THREE.MathUtils.clamp(next.x, -10.18, 10.18)
-    next.z = THREE.MathUtils.clamp(next.z, -17.18, 9.18)
-    camera.position.x = next.x
-    camera.position.z = next.z
-    walkTime.current += delta * 9.5
-    camera.position.y = THREE.MathUtils.lerp(camera.position.y, 1.65 + Math.sin(walkTime.current) * .035, .22)
+    right.current.crossVectors(direction.current,camera.up).normalize()
+    forward.current.copy(direction.current).multiplyScalar(f)
+    right.current.multiplyScalar(side)
+    forward.current.add(right.current).normalize().multiplyScalar(Math.min(delta,.04)*3.35)
+    const nx=camera.position.x+forward.current.x
+    const nz=camera.position.z+forward.current.z
+    // Separar ejes permite deslizar junto a muebles y paredes sin atravesarlos.
+    if (!blocked(nx,camera.position.z)) camera.position.x=nx
+    if (!blocked(camera.position.x,nz)) camera.position.z=nz
+    walkTime.current+=delta*9
+    camera.position.y=THREE.MathUtils.lerp(camera.position.y,1.65+Math.sin(walkTime.current)*.025,.18)
   })
   return null
 }
@@ -236,7 +255,7 @@ function Room({ books, onSelect, onScroll }: { books: Book[]; onSelect: (b: Book
     <fog attach="fog" args={['#100b08', 13, 34]} />
     <ambientLight intensity={.19} />
     <hemisphereLight args={["#9aaec0", "#160d09", .3]} />
-    <directionalLight position={[-4,8,5]} intensity={1.35} color="#f2d9ae" castShadow shadow-mapSize-width={2048} shadow-mapSize-height={2048} shadow-camera-near={.5} shadow-camera-far={32} shadow-camera-left={-16} shadow-camera-right={16} shadow-camera-top={12} shadow-camera-bottom={-12} />
+    <directionalLight position={[-4,8,5]} intensity={1.35} color="#f2d9ae" castShadow shadow-mapSize-width={1024} shadow-mapSize-height={1024} shadow-camera-near={.5} shadow-camera-far={32} shadow-camera-left={-16} shadow-camera-right={16} shadow-camera-top={12} shadow-camera-bottom={-12} />
     <pointLight position={[0, 6, 1]} intensity={34} distance={22} color="#ffcf8a" />
     <pointLight position={[-8, 4, -5]} intensity={17} distance={16} color="#d69b55" />
     <pointLight position={[8, 4, -5]} intensity={17} distance={16} color="#d69b55" />
@@ -245,7 +264,7 @@ function Room({ books, onSelect, onScroll }: { books: Book[]; onSelect: (b: Book
       <boxGeometry args={[1.96,.018,2.56]}/><meshStandardMaterial color={(row+col)%2===0?'#49301f':'#382318'} roughness={.34} metalness={.025}/>
     </mesh>))}
     {[-9,-6,-3,0,3,6,9].map(x=><mesh key={x} position={[x,.012,-4]}><boxGeometry args={[.025,.012,27.5]}/><meshStandardMaterial color="#9a7546" metalness={.42} roughness={.3}/></mesh>)}
-    <mesh position={[0, 5.7, -4]}><boxGeometry args={[22, .3, 28]} /><meshStandardMaterial color="#21150f" roughness={.82} /></mesh>
+    <mesh position={[0, 5.7, -4]} castShadow><boxGeometry args={[22, .3, 28]} /><meshStandardMaterial color="#21150f" roughness={.82} /></mesh>
     {[-16,-12,-8,-4,0,4,8].map(z=><group key={z} position={[0,5.42,z]}>
       <mesh><boxGeometry args={[21.4,.34,.34]}/><meshStandardMaterial color="#5b3924" roughness={.42}/></mesh>
       <mesh position={[0,-.19,0]}><boxGeometry args={[21.1,.035,.38]}/><meshStandardMaterial color="#a17a49" metalness={.3} roughness={.38}/></mesh>
@@ -261,7 +280,7 @@ function Room({ books, onSelect, onScroll }: { books: Book[]; onSelect: (b: Book
         <ForestWindow side={side} z={z}/>
       </group>)}
     </group>)}
-    <mesh position={[0, 2.8, -18]}><boxGeometry args={[22, 5.8, .35]} /><meshStandardMaterial color="#321d13" /></mesh>
+    <mesh position={[0, 2.8, -18]} receiveShadow><boxGeometry args={[22, 5.8, .35]} /><meshStandardMaterial color="#321d13" /></mesh>
     {[-8.8,-6.9,6.9,8.8].map(x=><CarvedPanel key={x} position={[x,2.75,-17.78]}/>)}
     {[-7.2,7.2].map(x=><WallSconce key={x} position={[x,3.7,-17.55]}/>)}
     {[-8.5,-4.3,0,4.3,8.5].map(x=><group key={x} position={[x,0,-17.68]}>
@@ -277,7 +296,7 @@ function Room({ books, onSelect, onScroll }: { books: Book[]; onSelect: (b: Book
     {[-10.72,10.72].flatMap(x=>[-5,-11,-17].map(z=><WallSconce key={x+'-'+z} position={[x*.995,3.4,z]} rotation={[0,x<0?Math.PI/2:-Math.PI/2,0]}/>))}
     {[-10.65, 10.65].map(x => <group key={x} position={[x,0,0]}>
       {[ -3, -9, -15 ].map(z => <group key={z} position={[0,0,z]}>
-        <mesh position={[0,2.8,0]}><boxGeometry args={[.42,5.6,.55]}/><meshStandardMaterial color="#58351f" roughness={.38}/></mesh>
+        <mesh position={[0,2.8,0]} castShadow receiveShadow><boxGeometry args={[.42,5.6,.55]}/><meshStandardMaterial color="#58351f" roughness={.38}/></mesh>
         <mesh position={[0,5.55,0]}><boxGeometry args={[.72,.18,.82]}/><meshStandardMaterial color="#9a7546" metalness={.25} roughness={.4}/></mesh>
         <mesh position={[0,.12,0]}><boxGeometry args={[.72,.24,.82]}/><meshStandardMaterial color="#9a7546" metalness={.25} roughness={.4}/></mesh>
         <pointLight position={[-.35,3.5,.5]} intensity={7} distance={4} color="#e6b66f"/>
@@ -341,7 +360,7 @@ function App() {
   const updateStatus = (status: ReadingStatus) => { if (!selected) return; updateBook({ ...selected, status, page: status === 'finished' && selected.pages ? selected.pages : selected.page }) }
   const progress = (b: Book) => b.pages ? Math.round(Math.min(100, b.page / b.pages * 100)) : b.status === 'finished' ? 100 : 0
   return <main className="app-shell">
-    <Canvas camera={{ position: [0, 1.65, 7], fov: 62 }} shadows dpr={[1, 1.5]} gl={{ antialias: true, toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 1.12 }}>
+    <Canvas camera={{ position: [0, 1.65, 7], fov: 62 }} shadows dpr={[1, 1.15]} gl={{ antialias: true, toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 1.12 }}>
       <Room books={books} onSelect={setSelected} onScroll={() => setShowScroll(true)} />\n      <FirstPersonMovement />
     </Canvas>
     <header className="topbar">
