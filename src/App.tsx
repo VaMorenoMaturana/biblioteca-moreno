@@ -126,7 +126,7 @@ function FirstPersonMovement() {
     camera.getWorldDirection(direction.current)
     direction.current.y = 0
     direction.current.normalize()
-    right.current.crossVectors(direction.current, camera.up).normalize().negate()
+    right.current.crossVectors(direction.current, camera.up).normalize()
     forward.current.copy(direction.current).multiplyScalar(forwardInput)
     right.current.multiplyScalar(sideInput)
     forward.current.add(right.current).normalize().multiplyScalar(Math.min(delta, 0.05) * 4.1)
