@@ -73,6 +73,7 @@ function Shelf({ x, z, books, onSelect, surfaces }: { x: number; z: number; book
       <mesh castShadow><boxGeometry args={[.16,4.15,.13]}/><meshStandardMaterial map={surfaces.walnut} color="#a4774c" roughness={.4}/></mesh>
       {[.12,4.08].map(y=><mesh position={[0,y-2.1,.025]}><boxGeometry args={[.28,.13,.2]}/><meshStandardMaterial color="#b18a52" metalness={.42} roughness={.35}/></mesh>)}
     </group>)}
+
     {books.slice(0, 12).map((book, i) => {
       const row = Math.floor(i / 4), col = i % 4
       const h = .58 + ((book.id * 17) % 34) / 100
@@ -242,7 +243,7 @@ function ReadingChair({ position, rotation = 0 }: { position: [number, number, n
       <mesh position={[0,-.24,0]}><sphereGeometry args={[.09,12,8]}/><meshStandardMaterial color="#392216" roughness={.42}/></mesh>
     </group>)}
     {/* Asiento acolchado */}
-    <mesh position={[0,.62,0]} castShadow receiveShadow><boxGeometry args={[1.28,.24,1.18]}/><meshStandardMaterial map={surfaces.leather} bumpMap={surfaces.leather} bumpScale={.018} color="#9a5140" roughness={.78}/></mesh>
+    <mesh position={[0,.62,0]} castShadow receiveShadow><boxGeometry args={[1.28,.24,1.18]}/><meshStandardMaterial color="#48231b" roughness={.78}/></mesh>
     <mesh position={[0,.76,-.02]}><boxGeometry args={[1.12,.035,1.02]}/><meshStandardMaterial color="#63352a" roughness={.86}/></mesh>
     {/* Respaldo alto y ligeramente reclinado */}
     <group position={[0,1.34,-.49]} rotation={[-.09,0,0]}>
