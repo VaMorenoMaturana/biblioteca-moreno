@@ -61,15 +61,23 @@ function BookVolume({ book, position, height, color, onSelect }: { book: Book; p
   </group>
 }
 
-function Shelf({ x, z, books, onSelect }: { x: number; z: number; books: Book[]; onSelect: (b: Book) => void }) {
+function Shelf({ x, z, books, onSelect, surfaces }: { x: number; z: number; books: Book[]; onSelect: (b: Book) => void; surfaces: { walnut: THREE.CanvasTexture } }) {
   return <group position={[x, 0, z]}>
     <mesh position={[0, 2.1, 0]} castShadow receiveShadow><boxGeometry args={[4.7, 4.2, .42]} /><meshStandardMaterial map={surfaces.walnut} bumpMap={surfaces.walnut} bumpScale={.035} color="#795239" roughness={.48} /></mesh>
     {[.35, 1.45, 2.55, 3.65].map(y => <mesh key={y} position={[0, y, .28]}><boxGeometry args={[4.8, .13, .85]} /><meshStandardMaterial map={surfaces.walnut} bumpMap={surfaces.walnut} bumpScale={.025} color="#a4774c" roughness={.4} /></mesh>)}
+    {[.43,1.53,2.63,3.73].map(y=><group key={'mould-'+y}>
+      <mesh position={[0,y,.72]} castShadow><boxGeometry args={[4.82,.045,.055]}/><meshStandardMaterial color="#b18a52" metalness={.52} roughness={.32}/></mesh>
+      <mesh position={[0,y-.075,.68]}><boxGeometry args={[4.76,.025,.035]}/><meshStandardMaterial color="#24130d" roughness={.62}/></mesh>
+    </group>)}
+    {[-2.25,2.25].map(x=><group key={'pilaster-'+x} position={[x,2.1,.245]}>
+      <mesh castShadow><boxGeometry args={[.16,4.15,.13]}/><meshStandardMaterial map={surfaces.walnut} color="#a4774c" roughness={.4}/></mesh>
+      {[.12,4.08].map(y=><mesh position={[0,y-2.1,.025]}><boxGeometry args={[.28,.13,.2]}/><meshStandardMaterial color="#b18a52" metalness={.42} roughness={.35}/></mesh>)}
+    </group>)}
     {books.slice(0, 12).map((book, i) => {
       const row = Math.floor(i / 4), col = i % 4
       const h = .58 + ((book.id * 17) % 34) / 100
       const colors = ['#6b2520', '#263b32', '#8b6a3e', '#26364a', '#593b2d', '#8b7a59']
-      return <BookVolume key={book.id} book={book} position={[-1.72 + col * 1.13, .43 + row * 1.1, .36]} height={h} color={book.status === 'finished' ? '#806b45' : colors[book.id % colors.length]} onSelect={onSelect} />
+      return <BookVolume key={book.id} book={book} position={[-1.72 + col * 1.13, .43 + row * 1.1, .36]} height={h} color={book.status === 'finished' ? '#806b45' : colors[book.id % colors.length]} onSelect={onSelect} surfaces={surfaces} />
     })}
   </group>
 }
@@ -478,7 +486,7 @@ function Room({ books, onSelect, onScroll, onDoorChange }: { books: Book[]; onSe
       <mesh position={[0,2.8,0]}><boxGeometry args={[.18,5.4,.18]}/><meshStandardMaterial color="#8b663c" metalness={.35} roughness={.38}/></mesh>
       <mesh position={[0,5.48,0]}><boxGeometry args={[.38,.16,.38]}/><meshStandardMaterial color="#b18a52" metalness={.65} roughness={.28}/></mesh>
     </group>)}
-    {[-8, 8].map(x => <Shelf key={x} x={x} z={-7} books={phaseBooks[x < 0 ? 0 : 1]} onSelect={onSelect} />)}
+    {[-8, 8].map(x => <Shelf key={x} x={x} z={-7} books={phaseBooks[x < 0 ? 0 : 1]} onSelect={onSelect} surfaces={surfaces} />)}
     {[-8, 8].map(x => <Shelf key={x} x={x} z={-14} books={phaseBooks[x < 0 ? 2 : 3]} onSelect={onSelect} />)}
     <Shelf x={0} z={-17.4} books={[...phaseBooks[4], ...phaseBooks[5]]} onSelect={onSelect} />
     {[-10.72,10.72].flatMap(x=>[-5,-11,-17].map(z=><WallSconce key={x+'-'+z} position={[x*.995,3.4,z]} rotation={[0,x<0?Math.PI/2:-Math.PI/2,0]}/>))}
