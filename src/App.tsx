@@ -80,32 +80,88 @@ function WallSconce({ position, rotation = [0,0,0] }: { position: [number,number
 }
 
 
+
+function ForestWindow({ side, z }: { side: -1 | 1; z: number }) {
+  return <group position={[side * 10.76, 0, z]}>
+    {/* Paisaje exterior: profundidad oscura, luna y siluetas de árboles */}
+    <group position={[side * .55, 0, 0]}>
+      <mesh position={[0,3.0,0]}><boxGeometry args={[.08,3.55,3.35]}/><meshBasicMaterial color="#101d25"/></mesh>
+      <mesh position={[side*.055,4.05,-.82]}><circleGeometry args={[.43,32]}/><meshBasicMaterial color="#d5d9d1"/></mesh>
+      <mesh position={[side*.08,4.05,-.82]}><circleGeometry args={[.55,32]}/><meshBasicMaterial color="#aabac0" transparent opacity={.13} depthWrite={false}/></mesh>
+      {[-1.25,-.78,-.28,.35,.9,1.3].map((p,i)=><group key={i} position={[0,0,p]}>
+        <mesh position={[0,1.15,0]}><cylinderGeometry args={[.055,.09,2.3,7]}/><meshBasicMaterial color="#17251f"/></mesh>
+        <mesh position={[0,2.05,0]}><coneGeometry args={[.48,1.65,7]}/><meshBasicMaterial color={i%2?"#1b3029":"#20372e"}/></mesh>
+        <mesh position={[0,2.72,0]}><coneGeometry args={[.34,1.25,7]}/><meshBasicMaterial color="#243b31"/></mesh>
+      </group>)}
+      <mesh position={[0,.08,0]}><boxGeometry args={[.1,.22,3.3]}/><meshBasicMaterial color="#17251f"/></mesh>
+    </group>
+    {/* Vidrio frío y carpintería de nogal */}
+    <mesh position={[0,3.0,0]}><boxGeometry args={[.055,3.55,3.35]}/><meshPhysicalMaterial color="#9fb6c2" roughness={.16} metalness={.08} transparent opacity={.17} transmission={.12}/></mesh>
+    {[-1.72,1.72].map(p=><mesh key={p} position={[0,3,p]}><boxGeometry args={[.22,4.05,.18]}/><meshStandardMaterial color="#3b2418" roughness={.36}/></mesh>)}
+    {[1.0,4.98].map(y=><mesh key={y} position={[0,y,0]}><boxGeometry args={[.24,.2,3.62]}/><meshStandardMaterial color="#4a2b1b" roughness={.38}/></mesh>)}
+    <mesh position={[0,3,-.02]}><boxGeometry args={[.24,3.65,.13]}/><meshStandardMaterial color="#5a3822" roughness={.4}/></mesh>
+    <mesh position={[0,3,0]}><boxGeometry args={[.25,.13,3.42]}/><meshStandardMaterial color="#5a3822" roughness={.4}/></mesh>
+    <mesh position={[0,1.02,0]}><boxGeometry args={[.34,.16,3.7]}/><meshStandardMaterial color="#9b7545" roughness={.38} metalness={.25}/></mesh>
+    <pointLight position={[-side*.55,3.45,0]} intensity={7} distance={8} color="#9bbbd1"/>
+  </group>
+}
+
+function AtmosphericDust() {
+  const points = useRef<THREE.Points>(null)
+  const geometry = useMemo(() => {
+    const g = new THREE.BufferGeometry()
+    const data = new Float32Array(210 * 3)
+    for (let i=0;i<210;i++) {
+      data[i*3] = Math.sin(i*127.1)*8.8
+      data[i*3+1] = .35 + ((i*37)%510)/100
+      data[i*3+2] = -17 + ((i*53)%260)/10
+    }
+    g.setAttribute('position', new THREE.BufferAttribute(data,3))
+    return g
+  }, [])
+  useEffect(() => () => geometry.dispose(), [geometry])
+  useFrame((_,delta) => {
+    const attr = geometry.getAttribute('position') as THREE.BufferAttribute
+    const a = attr.array as Float32Array
+    for (let i=0;i<210;i++) {
+      a[i*3+1] += delta * (.025 + (i%5)*.008)
+      a[i*3] += Math.sin(performance.now()*.00025+i)*delta*.012
+      if (a[i*3+1] > 5.45) a[i*3+1] = .3
+    }
+    attr.needsUpdate = true
+    if (points.current) points.current.rotation.y = Math.sin(performance.now()*.00008)*.018
+  })
+  return <points ref={points} geometry={geometry}>
+    <pointsMaterial color="#e7d8b8" size={.022} transparent opacity={.34} depthWrite={false} sizeAttenuation/>
+  </points>
+}
+
 function ReadingChair({ position, rotation = 0 }: { position: [number, number, number]; rotation?: number }) {
   return <group position={position} rotation={[0, rotation, 0]}>
     {/* Estructura de nogal y patas torneadas */}
     {[[-.57,.28,-.48],[.57,.28,-.48],[-.57,.28,.48],[.57,.28,.48]].map(([x,y,z],i)=><group key={i} position={[x,y,z]}>
       <mesh castShadow><cylinderGeometry args={[.075,.095,.56,12]}/><meshStandardMaterial color="#392216" roughness={.38}/></mesh>
       <mesh position={[0,.27,0]}><cylinderGeometry args={[.095,.07,.07,12]}/><meshStandardMaterial color="#a77c42" metalness={.72} roughness={.28}/></mesh>
-      <mesh position={[0,-.24,0]}><sphereGeometry args={[.09,12,8]}/>{darkWood}</mesh>
+      <mesh position={[0,-.24,0]}><sphereGeometry args={[.09,12,8]}/><meshStandardMaterial color="#392216" roughness={.42}/></mesh>
     </group>)}
     {/* Asiento acolchado */}
     <mesh position={[0,.62,0]} castShadow receiveShadow><boxGeometry args={[1.28,.24,1.18]}/><meshStandardMaterial color="#48231b" roughness={.72}/></mesh>
     <mesh position={[0,.76,-.02]}><boxGeometry args={[1.12,.035,1.02]}/><meshStandardMaterial color="#63352a" roughness={.86}/></mesh>
     {/* Respaldo alto y ligeramente reclinado */}
     <group position={[0,1.34,-.49]} rotation={[-.09,0,0]}>
-      <mesh castShadow><boxGeometry args={[1.28,1.18,.22]}/>{leather}</mesh>
+      <mesh castShadow><boxGeometry args={[1.28,1.18,.22]}/><meshStandardMaterial color="#542a21" roughness={.82}/></mesh>
       <mesh position={[0,0,.12]}><boxGeometry args={[1.08,.98,.025]}/><meshStandardMaterial color="#542a21" roughness={.78}/></mesh>
-      <mesh position={[0,.48,.14]}><boxGeometry args={[1.18,.07,.05]}/>{darkWood}</mesh>
-      {[-.48,.48].map(x=><mesh key={x} position={[x,0,.15]}><sphereGeometry args={[.045,10,8]}/>{brass}</mesh>)}
+      <mesh position={[0,.48,.14]}><boxGeometry args={[1.18,.07,.05]}/><meshStandardMaterial color="#392216" roughness={.42}/></mesh>
+      {[-.48,.48].map(x=><mesh key={x} position={[x,0,.15]}><sphereGeometry args={[.045,10,8]}/><meshStandardMaterial color="#a77c42" metalness={.72} roughness={.3}/></mesh>)}
     </group>
     {/* Brazos de madera con tapizado */}
     {[-.69,.69].map(x=><group key={x} position={[x,.94,0]}>
-      <mesh position={[0,-.08,0]} castShadow><boxGeometry args={[.16,.55,1.05]}/>{darkWood}</mesh>
-      <mesh position={[0,.2,.02]}><boxGeometry args={[.2,.13,1.1]}/>{leather}</mesh>
-      <mesh position={[0,.27,.02]}><boxGeometry args={[.17,.025,1.02]}/>{brass}</mesh>
+      <mesh position={[0,-.08,0]} castShadow><boxGeometry args={[.16,.55,1.05]}/><meshStandardMaterial color="#392216" roughness={.42}/></mesh>
+      <mesh position={[0,.2,.02]}><boxGeometry args={[.2,.13,1.1]}/><meshStandardMaterial color="#542a21" roughness={.82}/></mesh>
+      <mesh position={[0,.27,.02]}><boxGeometry args={[.17,.025,1.02]}/><meshStandardMaterial color="#a77c42" metalness={.72} roughness={.3}/></mesh>
     </group>)}
     {/* Tachuelas discretas */}
-    {Array.from({length:7},(_,i)=><mesh key={i} position={[-.48+i*.16,1.34,-.355]}><sphereGeometry args={[.018,8,6]}/>{brass}</mesh>)}
+    {Array.from({length:7},(_,i)=><mesh key={i} position={[-.48+i*.16,1.34,-.355]}><sphereGeometry args={[.018,8,6]}/><meshStandardMaterial color="#a77c42" metalness={.72} roughness={.3}/></mesh>)}
   </group>
 }
 
@@ -125,6 +181,7 @@ function FirstPersonMovement() {
   const direction = useRef(new THREE.Vector3())
   const right = useRef(new THREE.Vector3())
   const forward = useRef(new THREE.Vector3())
+  const walkTime = useRef(0)
   useEffect(() => {
     const down = (event: KeyboardEvent) => {
       if (['INPUT', 'TEXTAREA'].includes((event.target as HTMLElement)?.tagName)) return
@@ -152,7 +209,7 @@ function FirstPersonMovement() {
     const k = keys.current
     const forwardInput = Number(!!(k.w || k.arrowup)) - Number(!!(k.s || k.arrowdown))
     const sideInput = Number(!!(k.d || k.arrowright)) - Number(!!(k.a || k.arrowleft))
-    if (!forwardInput && !sideInput) return
+    if (!forwardInput && !sideInput) { camera.position.y = THREE.MathUtils.lerp(camera.position.y, 1.65, .12); return }
     camera.getWorldDirection(direction.current)
     direction.current.y = 0
     direction.current.normalize()
@@ -160,10 +217,14 @@ function FirstPersonMovement() {
     forward.current.copy(direction.current).multiplyScalar(forwardInput)
     right.current.multiplyScalar(sideInput)
     forward.current.add(right.current).normalize().multiplyScalar(Math.min(delta, 0.05) * 4.1)
-    camera.position.add(forward.current)
-    camera.position.x = THREE.MathUtils.clamp(camera.position.x, -9.6, 9.6)
-    camera.position.z = THREE.MathUtils.clamp(camera.position.z, -18.8, 9.2)
-    camera.position.y = 1.65
+    const next = camera.position.clone().add(forward.current)
+    // Colisión perimetral: el punto de vista no puede atravesar los muros.
+    next.x = THREE.MathUtils.clamp(next.x, -10.18, 10.18)
+    next.z = THREE.MathUtils.clamp(next.z, -17.18, 9.18)
+    camera.position.x = next.x
+    camera.position.z = next.z
+    walkTime.current += delta * 9.5
+    camera.position.y = THREE.MathUtils.lerp(camera.position.y, 1.65 + Math.sin(walkTime.current) * .035, .22)
   })
   return null
 }
@@ -173,11 +234,12 @@ function Room({ books, onSelect, onScroll }: { books: Book[]; onSelect: (b: Book
   return <>
     <color attach="background" args={['#100b08']} />
     <fog attach="fog" args={['#100b08', 13, 34]} />
-    <ambientLight intensity={.32} />
-    <hemisphereLight args={["#c4b49a", "#21130d", .42]} />
-    <pointLight position={[0, 6, 1]} intensity={90} distance={22} color="#ffcf8a" />
-    <pointLight position={[-8, 4, -5]} intensity={48} distance={16} color="#d69b55" />
-    <pointLight position={[8, 4, -5]} intensity={48} distance={16} color="#d69b55" />
+    <ambientLight intensity={.19} />
+    <hemisphereLight args={["#9aaec0", "#160d09", .3]} />
+    <directionalLight position={[-4,8,5]} intensity={1.35} color="#f2d9ae" castShadow shadow-mapSize-width={2048} shadow-mapSize-height={2048} shadow-camera-near={.5} shadow-camera-far={32} shadow-camera-left={-16} shadow-camera-right={16} shadow-camera-top={12} shadow-camera-bottom={-12} />
+    <pointLight position={[0, 6, 1]} intensity={34} distance={22} color="#ffcf8a" />
+    <pointLight position={[-8, 4, -5]} intensity={17} distance={16} color="#d69b55" />
+    <pointLight position={[8, 4, -5]} intensity={17} distance={16} color="#d69b55" />
     <mesh position={[0, -.18, -4]} receiveShadow><boxGeometry args={[22, .35, 28]} /><meshStandardMaterial color="#241710" roughness={.72} /></mesh>
     {Array.from({length:11},(_,row)=>Array.from({length:11},(_,col)=><mesh key={row+'-'+col} position={[-10+col*2,-.002,-17+row*2.6]} receiveShadow>
       <boxGeometry args={[1.96,.018,2.56]}/><meshStandardMaterial color={(row+col)%2===0?'#49301f':'#382318'} roughness={.34} metalness={.025}/>
@@ -189,7 +251,16 @@ function Room({ books, onSelect, onScroll }: { books: Book[]; onSelect: (b: Book
       <mesh position={[0,-.19,0]}><boxGeometry args={[21.1,.035,.38]}/><meshStandardMaterial color="#a17a49" metalness={.3} roughness={.38}/></mesh>
     </group>)}
     {[-8,-4,0,4,8].map(x=><mesh key={x} position={[x,5.42,-4]}><boxGeometry args={[.28,.34,27.2]}/><meshStandardMaterial color="#51321f" roughness={.46}/></mesh>)}
-    {[-11, 11].map(x => <mesh key={x} position={[x, 2.8, -4]}><boxGeometry args={[.35, 5.8, 28]} /><meshStandardMaterial color="#321d13" roughness={.6} /></mesh>)}
+    {([-1,1] as const).map(side => <group key={side}>
+      {[-15.8,-9,2.8].map((z,i)=><mesh key={z} position={[side*11,2.8,z]}><boxGeometry args={[.35,5.8,[4.4,2.8,14.4][i]]}/><meshStandardMaterial color="#321d13" roughness={.62}/></mesh>)}
+      {[-12,-6].map(z=><group key={z}>
+        <mesh position={[side*11,3.0,z-1.78]}><boxGeometry args={[.35,3.55,.16]}/><meshStandardMaterial color="#321d13" roughness={.6}/></mesh>
+        <mesh position={[side*11,3.0,z+1.78]}><boxGeometry args={[.35,3.55,.16]}/><meshStandardMaterial color="#321d13" roughness={.6}/></mesh>
+        <mesh position={[side*11,5.25,z]}><boxGeometry args={[.35,1.1,3.4]}/><meshStandardMaterial color="#321d13" roughness={.6}/></mesh>
+        <mesh position={[side*11,.72,z]}><boxGeometry args={[.35,.86,3.4]}/><meshStandardMaterial color="#321d13" roughness={.6}/></mesh>
+        <ForestWindow side={side} z={z}/>
+      </group>)}
+    </group>)}
     <mesh position={[0, 2.8, -18]}><boxGeometry args={[22, 5.8, .35]} /><meshStandardMaterial color="#321d13" /></mesh>
     {[-8.8,-6.9,6.9,8.8].map(x=><CarvedPanel key={x} position={[x,2.75,-17.78]}/>)}
     {[-7.2,7.2].map(x=><WallSconce key={x} position={[x,3.7,-17.55]}/>)}
@@ -243,7 +314,8 @@ function Room({ books, onSelect, onScroll }: { books: Book[]; onSelect: (b: Book
       <mesh><boxGeometry args={[1.2,.035,.72]} /><meshStandardMaterial color="#b99a61" roughness={.9} /></mesh>
       <Text position={[0,.035,0]} fontSize={.13} color="#352016" anchorX="center">BIBLIOTECA</Text>
     </group></Float>
-    <Environment preset="apartment" />
+    <AtmosphericDust />
+    <Environment preset="night" background={false} />
     <PointerLockControls />
   </>
 }
