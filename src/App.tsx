@@ -78,7 +78,7 @@ function Shelf({ x, z, books, onSelect, surfaces }: { x: number; z: number; book
       const row = Math.floor(i / 4), col = i % 4
       const h = .58 + ((book.id * 17) % 34) / 100
       const colors = ['#6b2520', '#263b32', '#8b6a3e', '#26364a', '#593b2d', '#8b7a59']
-      return <BookVolume key={book.id} book={book} position={[-1.72 + col * 1.13, .43 + row * 1.1, .36]} height={h} color={book.status === 'finished' ? '#806b45' : colors[book.id % colors.length]} onSelect={onSelect} surfaces={surfaces} />
+      return <BookVolume key={book.id} book={book} position={[-1.72 + col * 1.13, .43 + row * 1.1, .36]} height={h} color={book.status === 'finished' ? '#806b45' : colors[book.id % colors.length]} onSelect={onSelect} />
     })}
   </group>
 }
