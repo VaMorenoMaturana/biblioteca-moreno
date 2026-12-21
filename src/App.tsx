@@ -86,8 +86,8 @@ function ForestWindow({ side, z }: { side: -1 | 1; z: number }) {
     {/* Paisaje exterior: profundidad oscura, luna y siluetas de árboles */}
     <group position={[side * .55, 0, 0]}>
       <mesh position={[0,3.0,0]}><boxGeometry args={[.08,3.55,3.35]}/><meshBasicMaterial color="#101d25"/></mesh>
-      <mesh position={[side*.055,4.05,-.82]}><circleGeometry args={[.43,32]}/><meshBasicMaterial color="#d5d9d1"/></mesh>
-      <mesh position={[side*.08,4.05,-.82]}><circleGeometry args={[.55,32]}/><meshBasicMaterial color="#aabac0" transparent opacity={.13} depthWrite={false}/></mesh>
+      <mesh position={[side*.055,4.05,-.82]} rotation={[0,Math.PI/2,0]}><circleGeometry args={[.43,32]}/><meshBasicMaterial color="#d5d9d1"/></mesh>
+      <mesh position={[side*.08,4.05,-.82]} rotation={[0,Math.PI/2,0]}><circleGeometry args={[.55,32]}/><meshBasicMaterial color="#aabac0" transparent opacity={.13} depthWrite={false}/></mesh>
       {[-1.25,-.78,-.28,.35,.9,1.3].map((p,i)=><group key={i} position={[0,0,p]}>
         <mesh position={[0,1.15,0]}><cylinderGeometry args={[.055,.09,2.3,7]}/><meshBasicMaterial color="#17251f"/></mesh>
         <mesh position={[0,2.05,0]}><coneGeometry args={[.48,1.65,7]}/><meshBasicMaterial color={i%2?"#1b3029":"#20372e"}/></mesh>
