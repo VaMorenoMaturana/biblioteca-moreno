@@ -66,7 +66,7 @@ function Chandelier({ position }: { position: [number, number, number] }) {
 
     </group>})}
     <mesh position={[0,-.42,0]}><sphereGeometry args={[.12,16,12]}/><meshStandardMaterial color="#b18a52" metalness={.9} roughness={.18}/></mesh>
-    <pointLight position={[0,-.25,0]} intensity={12} distance={10} color="#ffca7a"/>
+
   </group>
 }
 
@@ -75,7 +75,7 @@ function WallSconce({ position, rotation = [0,0,0] }: { position: [number,number
     <mesh position={[0,0,.02]}><boxGeometry args={[.34,.52,.09]}/><meshStandardMaterial color="#4b2b1b" roughness={.38}/></mesh>
     <mesh position={[0,.08,.1]}><cylinderGeometry args={[.025,.035,.3,10]}/><meshStandardMaterial color="#b18a52" metalness={.82} roughness={.22}/></mesh>
     <mesh position={[0,.28,.12]}><cylinderGeometry args={[.12,.075,.2,16]}/><meshStandardMaterial color="#e4c995" emissive="#b47a39" emissiveIntensity={.65} transparent opacity={.78}/></mesh>
-    <pointLight position={[0,.27,.28]} intensity={5} distance={5} color="#ffc879"/>
+
   </group>
 }
 
@@ -102,7 +102,7 @@ function ForestWindow({ side, z }: { side: -1 | 1; z: number }) {
     <mesh position={[0,3,-.02]}><boxGeometry args={[.24,3.65,.13]}/><meshStandardMaterial color="#5a3822" roughness={.4}/></mesh>
     <mesh position={[0,3,0]}><boxGeometry args={[.25,.13,3.42]}/><meshStandardMaterial color="#5a3822" roughness={.4}/></mesh>
     <mesh position={[0,1.02,0]}><boxGeometry args={[.34,.16,3.7]}/><meshStandardMaterial color="#9b7545" roughness={.38} metalness={.25}/></mesh>
-    <pointLight position={[-side*.55,3.45,0]} intensity={7} distance={8} color="#9bbbd1"/>
+
   </group>
 }
 
@@ -253,9 +253,9 @@ function Room({ books, onSelect, onScroll }: { books: Book[]; onSelect: (b: Book
   return <>
     <color attach="background" args={['#100b08']} />
     <fog attach="fog" args={['#100b08', 13, 34]} />
-    <ambientLight intensity={.19} />
+    <ambientLight intensity={.14} />
     <hemisphereLight args={["#9aaec0", "#160d09", .3]} />
-    <directionalLight position={[-4,8,5]} intensity={1.35} color="#f2d9ae" castShadow shadow-mapSize-width={1024} shadow-mapSize-height={1024} shadow-camera-near={.5} shadow-camera-far={32} shadow-camera-left={-16} shadow-camera-right={16} shadow-camera-top={12} shadow-camera-bottom={-12} />
+    <directionalLight position={[-4,8,5]} intensity={2.0} color="#f2d9ae" castShadow shadow-mapSize-width={1024} shadow-mapSize-height={1024} shadow-camera-near={.5} shadow-camera-far={32} shadow-camera-left={-16} shadow-camera-right={16} shadow-camera-top={12} shadow-camera-bottom={-12} shadow-bias={-0.00012} shadow-normalBias={0.035} shadow-radius={3} />
     <pointLight position={[0, 6, 1]} intensity={34} distance={22} color="#ffcf8a" />
     <pointLight position={[-8, 4, -5]} intensity={17} distance={16} color="#d69b55" />
     <pointLight position={[8, 4, -5]} intensity={17} distance={16} color="#d69b55" />
@@ -299,7 +299,7 @@ function Room({ books, onSelect, onScroll }: { books: Book[]; onSelect: (b: Book
         <mesh position={[0,2.8,0]} castShadow receiveShadow><boxGeometry args={[.42,5.6,.55]}/><meshStandardMaterial color="#58351f" roughness={.38}/></mesh>
         <mesh position={[0,5.55,0]}><boxGeometry args={[.72,.18,.82]}/><meshStandardMaterial color="#9a7546" metalness={.25} roughness={.4}/></mesh>
         <mesh position={[0,.12,0]}><boxGeometry args={[.72,.24,.82]}/><meshStandardMaterial color="#9a7546" metalness={.25} roughness={.4}/></mesh>
-        <pointLight position={[-.35,3.5,.5]} intensity={7} distance={4} color="#e6b66f"/>
+
       </group>)}
     </group>)}
     <mesh position={[0,.025,-7.4]} rotation={[-Math.PI/2,0,0]}><circleGeometry args={[3.2,64]}/><meshStandardMaterial color="#392018" roughness={.96}/></mesh>
