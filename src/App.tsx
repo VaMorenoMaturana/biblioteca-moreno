@@ -487,8 +487,8 @@ function Room({ books, onSelect, onScroll, onDoorChange }: { books: Book[]; onSe
       <mesh position={[0,5.48,0]}><boxGeometry args={[.38,.16,.38]}/><meshStandardMaterial color="#b18a52" metalness={.65} roughness={.28}/></mesh>
     </group>)}
     {[-8, 8].map(x => <Shelf key={x} x={x} z={-7} books={phaseBooks[x < 0 ? 0 : 1]} onSelect={onSelect} surfaces={surfaces} />)}
-    {[-8, 8].map(x => <Shelf key={x} x={x} z={-14} books={phaseBooks[x < 0 ? 2 : 3]} onSelect={onSelect} />)}
-    <Shelf x={0} z={-17.4} books={[...phaseBooks[4], ...phaseBooks[5]]} onSelect={onSelect} />
+    {[-8, 8].map(x => <Shelf key={x} x={x} z={-14} books={phaseBooks[x < 0 ? 2 : 3]} onSelect={onSelect} surfaces={surfaces} />)}
+    <Shelf x={0} z={-17.4} books={[...phaseBooks[4], ...phaseBooks[5]]} onSelect={onSelect} surfaces={surfaces} />
     {[-10.72,10.72].flatMap(x=>[-5,-11,-17].map(z=><WallSconce key={x+'-'+z} position={[x*.995,3.4,z]} rotation={[0,x<0?Math.PI/2:-Math.PI/2,0]}/>))}
     {[-10.65, 10.65].map(x => <group key={x} position={[x,0,0]}>
       {[ -3, -9, -15 ].map(z => <group key={z} position={[0,0,z]}>
