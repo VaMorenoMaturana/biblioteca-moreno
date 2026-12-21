@@ -30,6 +30,13 @@ Incluye:
 - Base de datos futura: PostgreSQL.
 - Despliegue previsto: Render.
 
+## Calidad visual y activos 3D
+
+La dirección visual se desarrollará con materiales PBR y modelos GLB seleccionados, manteniendo la arquitectura actual y priorizando rendimiento.
+
+- [Estrategia de materiales y activos 3D](docs/ASSET_PIPELINE.md)
+- [Registro de licencias y atribuciones](public/assets/licenses/ASSET_CREDITS.md)
+
 ## Ejecutar localmente
 
 ```bash
