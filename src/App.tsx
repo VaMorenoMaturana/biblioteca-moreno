@@ -1,12 +1,47 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Canvas } from '@react-three/fiber'
 import { Environment, PointerLockControls, Text, Float } from '@react-three/drei'
+import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { BookOpen, Check, ChevronDown, Compass, DoorOpen, Maximize2, ScrollText, X } from 'lucide-react'
 import { initialBooks, phases, type Book, type ReadingStatus } from './data/books'
 
 const wood = '#4b2918'
 const gold = '#b99a61'
+
+function BookVolume({ book, position, height, color, onSelect }: { book: Book; position: [number, number, number]; height: number; color: string; onSelect: (b: Book) => void }) {
+  const group = useRef<THREE.Group>(null)
+  const [hovered, setHovered] = useState(false)
+  const [opening, setOpening] = useState(false)
+  const elapsed = useRef(0)
+  const completed = useRef(false)
+  useFrame((_, delta) => {
+    if (!group.current) return
+    if (opening) {
+      elapsed.current = Math.min(.42, elapsed.current + delta)
+      const t = elapsed.current / .42
+      const eased = 1 - Math.pow(1 - t, 3)
+      group.current.position.z = position[2] + eased * .95
+      group.current.position.y = position[1] + eased * .16
+      group.current.rotation.x = -eased * .16
+      group.current.rotation.y = eased * .12
+      if (t >= 1 && !completed.current) { completed.current = true; onSelect(book) }
+    } else {
+      group.current.scale.y = THREE.MathUtils.lerp(group.current.scale.y, hovered ? 1.055 : 1, .16)
+      group.current.position.y = THREE.MathUtils.lerp(group.current.position.y, position[1] + (hovered ? .035 : 0), .16)
+    }
+  })
+  return <group ref={group} position={position} onPointerOver={(e) => { e.stopPropagation(); setHovered(true); document.body.style.cursor = 'pointer' }} onPointerOut={() => { setHovered(false); document.body.style.cursor = 'auto' }} onClick={(e) => { e.stopPropagation(); if (!opening) { setOpening(true); setHovered(false) } }}>
+    <mesh position={[0, height / 2, 0]} castShadow receiveShadow>
+      <boxGeometry args={[.78, height, .38]} />
+      <meshStandardMaterial color={color} roughness={.48} metalness={.04} />
+    </mesh>
+    <mesh position={[0, height / 2, .197]}><boxGeometry args={[.68, .025, .008]} /><meshStandardMaterial color={gold} metalness={.7} roughness={.28} /></mesh>
+    <mesh position={[0, height / 2, .201]}><boxGeometry args={[.62, .008, .009]} /><meshStandardMaterial color="#d7bd87" metalness={.45} /></mesh>
+    <Text position={[0, height / 2, .205]} rotation={[0, 0, Math.PI / 2]} fontSize={.075} maxWidth={height - .08} color="#ead8b3" anchorX="center" anchorY="middle">{book.title}</Text>
+    {hovered && <pointLight position={[0, height / 2, .55]} intensity={1.2} distance={1.5} color="#e8c78b" />}
+  </group>
+}
 
 function Shelf({ x, z, books, onSelect }: { x: number; z: number; books: Book[]; onSelect: (b: Book) => void }) {
   return <group position={[x, 0, z]}>
@@ -16,14 +51,7 @@ function Shelf({ x, z, books, onSelect }: { x: number; z: number; books: Book[];
       const row = Math.floor(i / 4), col = i % 4
       const h = .58 + ((book.id * 17) % 34) / 100
       const colors = ['#6b2520', '#263b32', '#8b6a3e', '#26364a', '#593b2d', '#8b7a59']
-      return <group key={book.id} position={[-1.72 + col * 1.13, .43 + row * 1.1, .36]}>
-        <mesh position={[0, h / 2, 0]} onClick={(e) => { e.stopPropagation(); onSelect(book) }}>
-          <boxGeometry args={[.78, h, .38]} />
-          <meshStandardMaterial color={book.status === 'finished' ? '#6c5938' : colors[book.id % colors.length]} roughness={.55} />
-        </mesh>
-        <mesh position={[0, h / 2, .197]}><boxGeometry args={[.68, .025, .008]} /><meshStandardMaterial color={gold} metalness={.55} /></mesh>
-        <Text position={[0, h / 2, .205]} rotation={[0, 0, Math.PI / 2]} fontSize={.075} maxWidth={h - .08} color="#ead8b3" anchorX="center" anchorY="middle">{book.title}</Text>
-      </group>
+      return <BookVolume key={book.id} book={book} position={[-1.72 + col * 1.13, .43 + row * 1.1, .36]} height={h} color={book.status === 'finished' ? '#806b45' : colors[book.id % colors.length]} onSelect={onSelect} />
     })}
   </group>
 }
@@ -44,6 +72,21 @@ function Room({ books, onSelect, onScroll }: { books: Book[]; onSelect: (b: Book
     {[-8, 8].map(x => <Shelf key={x} x={x} z={-7} books={phaseBooks[x < 0 ? 0 : 1]} onSelect={onSelect} />)}
     {[-8, 8].map(x => <Shelf key={x} x={x} z={-14} books={phaseBooks[x < 0 ? 2 : 3]} onSelect={onSelect} />)}
     <Shelf x={0} z={-17.4} books={[...phaseBooks[4], ...phaseBooks[5]]} onSelect={onSelect} />
+    {[-10.65, 10.65].map(x => <group key={x} position={[x,0,0]}>
+      {[ -3, -9, -15 ].map(z => <group key={z} position={[0,0,z]}>
+        <mesh position={[0,2.8,0]}><boxGeometry args={[.42,5.6,.55]}/><meshStandardMaterial color="#58351f" roughness={.38}/></mesh>
+        <mesh position={[0,5.55,0]}><boxGeometry args={[.72,.18,.82]}/><meshStandardMaterial color="#9a7546" metalness={.25} roughness={.4}/></mesh>
+        <mesh position={[0,.12,0]}><boxGeometry args={[.72,.24,.82]}/><meshStandardMaterial color="#9a7546" metalness={.25} roughness={.4}/></mesh>
+        <pointLight position={[-.35,3.5,.5]} intensity={7} distance={4} color="#e6b66f"/>
+      </group>)}
+    </group>)}
+    <mesh position={[0,.025,-7.4]} rotation={[-Math.PI/2,0,0]}><circleGeometry args={[3.2,64]}/><meshStandardMaterial color="#493021" roughness={.92}/></mesh>
+    <mesh position={[0,.032,-7.4]} rotation={[-Math.PI/2,0,0]}><ringGeometry args={[2.7,2.82,64]}/><meshStandardMaterial color="#b18a52" metalness={.45} roughness={.5}/></mesh>
+    {[-5,5].map(x => <group key={x} position={[x,0,-2]}>
+      <mesh position={[0,2.4,0]}><boxGeometry args={[.22,4.8,.28]}/><meshStandardMaterial color="#6a4328" roughness={.4}/></mesh>
+      <mesh position={[0,4.85,0]}><boxGeometry args={[.65,.22,.7]}/><meshStandardMaterial color="#a17c4c" metalness={.35}/></mesh>
+      <mesh position={[0,.12,0]}><boxGeometry args={[.65,.24,.7]}/><meshStandardMaterial color="#a17c4c" metalness={.35}/></mesh>
+    </group>)}
     <group position={[0, 0, -1]}>
       <mesh position={[0, .75, -3]}><boxGeometry args={[3.5, .18, 1.8]} /><meshStandardMaterial color="#5a321c" roughness={.3} /></mesh>
       {[[-1.55,.36,-3.7],[1.55,.36,-3.7],[-1.55,.36,-2.3],[1.55,.36,-2.3]].map(([x,y,z],i)=><mesh key={i} position={[x,y,z]}><boxGeometry args={[.18,.72,.18]} /><meshStandardMaterial color="#321b12" /></mesh>)}
