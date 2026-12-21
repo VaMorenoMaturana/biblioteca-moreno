@@ -9,6 +9,24 @@ import { initialBooks, phases, type Book, type ReadingStatus } from './data/book
 const wood = '#4b2918'
 const gold = '#b99a61'
 
+function makeProceduralTexture(kind: 'walnut' | 'parquet' | 'stone' | 'leather') {
+  const canvas = document.createElement('canvas'); canvas.width=512; canvas.height=512
+  const ctx=canvas.getContext('2d')!
+  const palettes={walnut:['#24130d','#59351f'],parquet:['#392318','#765033'],stone:['#292522','#51483d'],leather:['#241713','#542a20']}
+  ctx.fillStyle=palettes[kind][0];ctx.fillRect(0,0,512,512)
+  let seed=kind.length*173
+  const random=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296}
+  for(let i=0;i<(kind==='stone'?1800:260);i++){
+    const x=random()*512,y=random()*512,len=kind==='stone'?2+random()*12:25+random()*240
+    ctx.strokeStyle=random()>.5?'rgba(205,155,93,.12)':'rgba(0,0,0,.2)'
+    ctx.lineWidth=kind==='stone'?1+random()*3:.4+random()*2
+    ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+len,y+(random()-.5)*(kind==='stone'?18:4));ctx.stroke()
+  }
+  if(kind==='parquet')for(let y=0;y<512;y+=128)for(let x=0;x<512;x+=256){ctx.strokeStyle='rgba(15,8,4,.55)';ctx.lineWidth=3;ctx.strokeRect(x+2,y+2,252,124)}
+  for(let i=0;i<7000;i++){const x=random()*512,y=random()*512;ctx.fillStyle=random()>.5?'rgba(255,220,170,.025)':'rgba(0,0,0,.045)';ctx.fillRect(x,y,1,1)}
+  const texture=new THREE.CanvasTexture(canvas);texture.wrapS=texture.wrapT=THREE.RepeatWrapping;texture.colorSpace=THREE.SRGBColorSpace;texture.anisotropy=4;return texture
+}
+
 function BookVolume({ book, position, height, color, onSelect }: { book: Book; position: [number, number, number]; height: number; color: string; onSelect: (b: Book) => void }) {
   const group = useRef<THREE.Group>(null)
   const [hovered, setHovered] = useState(false)
@@ -45,8 +63,8 @@ function BookVolume({ book, position, height, color, onSelect }: { book: Book; p
 
 function Shelf({ x, z, books, onSelect }: { x: number; z: number; books: Book[]; onSelect: (b: Book) => void }) {
   return <group position={[x, 0, z]}>
-    <mesh position={[0, 2.1, 0]} castShadow receiveShadow><boxGeometry args={[4.7, 4.2, .42]} /><meshStandardMaterial color="#24140f" roughness={.72} /></mesh>
-    {[.35, 1.45, 2.55, 3.65].map(y => <mesh key={y} position={[0, y, .28]}><boxGeometry args={[4.8, .13, .85]} /><meshStandardMaterial color={wood} roughness={.42} /></mesh>)}
+    <mesh position={[0, 2.1, 0]} castShadow receiveShadow><boxGeometry args={[4.7, 4.2, .42]} /><meshStandardMaterial map={surfaces.walnut} bumpMap={surfaces.walnut} bumpScale={.035} color="#795239" roughness={.48} /></mesh>
+    {[.35, 1.45, 2.55, 3.65].map(y => <mesh key={y} position={[0, y, .28]}><boxGeometry args={[4.8, .13, .85]} /><meshStandardMaterial map={surfaces.walnut} bumpMap={surfaces.walnut} bumpScale={.025} color="#a4774c" roughness={.4} /></mesh>)}
     {books.slice(0, 12).map((book, i) => {
       const row = Math.floor(i / 4), col = i % 4
       const h = .58 + ((book.id * 17) % 34) / 100
@@ -216,7 +234,7 @@ function ReadingChair({ position, rotation = 0 }: { position: [number, number, n
       <mesh position={[0,-.24,0]}><sphereGeometry args={[.09,12,8]}/><meshStandardMaterial color="#392216" roughness={.42}/></mesh>
     </group>)}
     {/* Asiento acolchado */}
-    <mesh position={[0,.62,0]} castShadow receiveShadow><boxGeometry args={[1.28,.24,1.18]}/><meshStandardMaterial color="#48231b" roughness={.72}/></mesh>
+    <mesh position={[0,.62,0]} castShadow receiveShadow><boxGeometry args={[1.28,.24,1.18]}/><meshStandardMaterial map={surfaces.leather} bumpMap={surfaces.leather} bumpScale={.018} color="#9a5140" roughness={.78}/></mesh>
     <mesh position={[0,.76,-.02]}><boxGeometry args={[1.12,.035,1.02]}/><meshStandardMaterial color="#63352a" roughness={.86}/></mesh>
     {/* Respaldo alto y ligeramente reclinado */}
     <group position={[0,1.34,-.49]} rotation={[-.09,0,0]}>
@@ -417,6 +435,9 @@ function FirstPersonMovement({ doorOpen }: { doorOpen: boolean }) {
 
 function Room({ books, onSelect, onScroll, onDoorChange }: { books: Book[]; onSelect: (b: Book) => void; onScroll: () => void; onDoorChange: (open: boolean) => void }) {
   const phaseBooks = phases.map((p, i) => books.filter(b => b.phase === p))
+  const surfaces = useMemo(() => ({ walnut: makeProceduralTexture('walnut'), parquet: makeProceduralTexture('parquet'), stone: makeProceduralTexture('stone'), leather: makeProceduralTexture('leather') }), [])
+  useEffect(() => () => Object.values(surfaces).forEach(texture => texture.dispose()), [surfaces])
+  surfaces.walnut.repeat.set(2.2,1.4); surfaces.parquet.repeat.set(1.15,1.15); surfaces.stone.repeat.set(2.4,1.8); surfaces.leather.repeat.set(1.2,1.2)
   return <>
     <color attach="background" args={['#100b08']} />
     <fog attach="fog" args={['#100b08', 13, 34]} />
@@ -426,9 +447,9 @@ function Room({ books, onSelect, onScroll, onDoorChange }: { books: Book[]; onSe
     <pointLight position={[0, 6, 1]} intensity={34} distance={22} color="#ffcf8a" />
     <pointLight position={[-8, 4, -5]} intensity={17} distance={16} color="#d69b55" />
     <pointLight position={[8, 4, -5]} intensity={17} distance={16} color="#d69b55" />
-    <mesh position={[0, -.18, -4]} receiveShadow castShadow><boxGeometry args={[22, .35, 28]} /><meshStandardMaterial color="#241710" roughness={.72} /></mesh>
+    <mesh position={[0, -.18, -4]} receiveShadow castShadow><boxGeometry args={[22, .35, 28]} /><meshStandardMaterial map={surfaces.walnut} bumpMap={surfaces.walnut} bumpScale={.045} color="#765238" roughness={.48} /></mesh>
     {Array.from({length:11},(_,row)=>Array.from({length:11},(_,col)=><mesh key={row+'-'+col} position={[-10+col*2,-.002,-17+row*2.6]} receiveShadow>
-      <boxGeometry args={[1.96,.018,2.56]}/><meshStandardMaterial color={(row+col)%2===0?'#49301f':'#382318'} roughness={.34} metalness={.025}/>
+      <boxGeometry args={[1.96,.018,2.56]}/><meshStandardMaterial map={surfaces.parquet} bumpMap={surfaces.parquet} bumpScale={.035} color="#a17a52" roughness={.42} metalness={.015}/>
     </mesh>))}
     {[-9,-6,-3,0,3,6,9].map(x=><mesh key={x} position={[x,.012,-4]}><boxGeometry args={[.025,.012,27.5]}/><meshStandardMaterial color="#9a7546" metalness={.42} roughness={.3}/></mesh>)}
     <mesh position={[0, 5.7, -4]} castShadow receiveShadow><boxGeometry args={[22, .3, 28]} /><meshStandardMaterial color="#21150f" roughness={.82} /></mesh>
@@ -450,7 +471,7 @@ function Room({ books, onSelect, onScroll, onDoorChange }: { books: Book[]; onSe
         <ForestWindow side={side} z={z}/>
       </group>)}
     </group>)}
-    <mesh position={[0, 2.8, -18]} receiveShadow><boxGeometry args={[22, 5.8, .35]} /><meshStandardMaterial color="#321d13" /></mesh>
+    <mesh position={[0, 2.8, -18]} receiveShadow><boxGeometry args={[22, 5.8, .35]} /><meshStandardMaterial map={surfaces.walnut} bumpMap={surfaces.walnut} bumpScale={.025} color="#6a432c" roughness={.58} /></mesh>
     {[-8.8,-6.9,6.9,8.8].map(x=><CarvedPanel key={x} position={[x,2.75,-17.78]}/>)}
     {[-7.2,7.2].map(x=><WallSconce key={x} position={[x,3.7,-17.55]}/>)}
     {[-8.5,-4.3,0,4.3,8.5].map(x=><group key={x} position={[x,0,-17.68]}>
@@ -463,7 +484,7 @@ function Room({ books, onSelect, onScroll, onDoorChange }: { books: Book[]; onSe
     {[-10.72,10.72].flatMap(x=>[-5,-11,-17].map(z=><WallSconce key={x+'-'+z} position={[x*.995,3.4,z]} rotation={[0,x<0?Math.PI/2:-Math.PI/2,0]}/>))}
     {[-10.65, 10.65].map(x => <group key={x} position={[x,0,0]}>
       {[ -3, -9, -15 ].map(z => <group key={z} position={[0,0,z]}>
-        <mesh position={[0,2.8,0]} castShadow receiveShadow><boxGeometry args={[.42,5.6,.55]}/><meshStandardMaterial color="#58351f" roughness={.38}/></mesh>
+        <mesh position={[0,2.8,0]} castShadow receiveShadow><boxGeometry args={[.42,5.6,.55]}/><meshStandardMaterial map={surfaces.walnut} bumpMap={surfaces.walnut} bumpScale={.025} color="#946744" roughness={.42}/></mesh>
         <mesh position={[0,5.55,0]}><boxGeometry args={[.72,.18,.82]}/><meshStandardMaterial color="#9a7546" metalness={.25} roughness={.4}/></mesh>
         <mesh position={[0,.12,0]}><boxGeometry args={[.72,.24,.82]}/><meshStandardMaterial color="#9a7546" metalness={.25} roughness={.4}/></mesh>
 
