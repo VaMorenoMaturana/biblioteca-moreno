@@ -1,6 +1,6 @@
 # Biblioteca Moreno
 
-Experiencia interactiva de biblioteca privada aristocrática para organizar, explorar y registrar lecturas.
+Experiencia 3D de biblioteca privada aristocrática para explorar, organizar y registrar lecturas.
 
 ## Dirección del proyecto
 
@@ -8,41 +8,54 @@ Experiencia interactiva de biblioteca privada aristocrática para organizar, exp
 - **Atmósfera:** majestuosa, solemne y clásica.
 - **Materiales:** roble oscuro, cuero, mármol, bronce y latón.
 - **Exploración:** primera persona, movimiento libre en 3D.
-- **Objetivo:** convertir el catálogo personal de lecturas en una experiencia inmersiva y un registro persistente de formación intelectual.
+- **Objetivo:** convertir el catálogo personal de lecturas en una experiencia inmersiva y un registro de formación intelectual.
 
-## Funcionalidades previstas
+## Estado actual — Prototipo inicial
 
-1. Vestíbulo con pergamino de resumen general.
-2. Exploración 3D en primera persona con controles WASD y mouse.
-3. Seis salas, una por fase de formación.
-4. Libros interactivos con animación de selección, extracción y apertura.
-5. Ficha de cada libro: autor, fase, estado, páginas, fechas, porcentaje y notas.
-6. Registro y cálculo automático del avance.
-7. Panel de estadísticas y objetivo anual.
-8. Persistencia de datos mediante backend y base de datos.
-9. Interfaz de gestión accesible también sin recorrer el entorno 3D.
-10. Diseño adaptable a escritorio y dispositivos móviles.
+Incluye:
+- Entorno 3D navegable con cámara en primera persona.
+- Sala principal con estanterías y libros seleccionables.
+- Pergamino de colección con estadísticas y seis fases.
+- Ficha de libro con páginas, cálculo de avance, estado y notas.
+- Guardado automático local en el navegador mediante `localStorage`.
+- Interfaz adaptable; en móvil, el pergamino permite consultar y editar el catálogo.
 
-## Arquitectura técnica propuesta
+**Importante:** esta versión todavía no utiliza Django ni PostgreSQL. Los avances se guardan en el navegador donde se realizan. La sincronización entre dispositivos y el backend se implementarán en una etapa posterior.
 
-- Frontend: React + TypeScript.
+## Arquitectura prevista
+
+- Frontend: React + TypeScript + Vite.
 - Entorno 3D: Three.js + React Three Fiber.
-- Backend: Django + Django REST Framework.
-- Base de datos: PostgreSQL.
-- Despliegue: Render.
+- Backend futuro: Django + Django REST Framework.
+- Base de datos futura: PostgreSQL.
+- Despliegue previsto: Render.
+
+## Ejecutar localmente
+
+```bash
+npm install
+npm run dev
+```
+
+Para generar la versión de producción:
+
+```bash
+npm run build
+npm run preview
+```
+
+## Próximas etapas
+
+1. Validar navegación, selección de libros y rendimiento del prototipo.
+2. Mejorar la interacción física: extracción y apertura animada de volúmenes.
+3. Construir las seis salas temáticas.
+4. Incorporar Django, PostgreSQL y sincronización de avances.
+5. Añadir controles táctiles completos y optimización móvil.
+6. Desplegar en Render.
 
 ## Principios de implementación
 
 - Primero una experiencia jugable pequeña y pulida; después ampliar el edificio.
 - Priorizar rendimiento, accesibilidad y controles claros.
-- Mantener el catálogo y los avances en el backend, no solo en el navegador.
-- Separar los datos de lectura de la representación visual 3D.
+- Mantener los datos de lectura separados de la representación 3D.
 - No sacrificar usabilidad por efectos visuales.
-
-## Primera entrega
-
-Construir un prototipo navegable con vestíbulo, pergamino funcional, una sala y libros interactivos. Validar navegación y rendimiento antes de completar las seis salas.
-
-## Catálogo inicial
-
-El catálogo y sus estados se incorporarán como datos estructurados en una etapa posterior, con confirmación del propietario sobre el listado vigente.
