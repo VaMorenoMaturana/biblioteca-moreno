@@ -56,22 +56,75 @@ function Shelf({ x, z, books, onSelect }: { x: number; z: number; books: Book[];
   </group>
 }
 
+function Chandelier({ position }: { position: [number, number, number] }) {
+  return <group position={position}>
+    <mesh position={[0,.72,0]}><cylinderGeometry args={[.045,.06,1.35,12]}/><meshStandardMaterial color="#8d693b" metalness={.82} roughness={.24}/></mesh>
+    <mesh position={[0,.02,0]}><torusGeometry args={[.72,.035,8,48]}/><meshStandardMaterial color="#b18a52" metalness={.88} roughness={.2}/></mesh>
+    {Array.from({length:8},(_,i)=>{const a=i*Math.PI/4;return <group key={i} position={[Math.cos(a)*.69,-.02,Math.sin(a)*.69]}>
+      <mesh rotation={[0,0,-Math.cos(a)*.45]} position={[-Math.cos(a)*.13,-.12,-Math.sin(a)*.13]}><cylinderGeometry args={[.018,.025,.38,8]}/><meshStandardMaterial color="#a77c42" metalness={.85} roughness={.22}/></mesh>
+      <mesh position={[0,-.3,0]}><cylinderGeometry args={[.09,.065,.2,12]}/><meshStandardMaterial color="#d7bd87" emissive="#9d6b2e" emissiveIntensity={.55} transparent opacity={.82}/></mesh>
+      <pointLight position={[0,-.36,0]} intensity={2.8} distance={4} color="#ffcf8a"/>
+    </group>})}
+    <mesh position={[0,-.42,0]}><sphereGeometry args={[.12,16,12]}/><meshStandardMaterial color="#b18a52" metalness={.9} roughness={.18}/></mesh>
+    <pointLight position={[0,-.25,0]} intensity={12} distance={10} color="#ffca7a"/>
+  </group>
+}
+
+function WallSconce({ position, rotation = [0,0,0] }: { position: [number,number,number]; rotation?: [number,number,number] }) {
+  return <group position={position} rotation={rotation}>
+    <mesh position={[0,0,.02]}><boxGeometry args={[.34,.52,.09]}/><meshStandardMaterial color="#4b2b1b" roughness={.38}/></mesh>
+    <mesh position={[0,.08,.1]}><cylinderGeometry args={[.025,.035,.3,10]}/><meshStandardMaterial color="#b18a52" metalness={.82} roughness={.22}/></mesh>
+    <mesh position={[0,.28,.12]}><cylinderGeometry args={[.12,.075,.2,16]}/><meshStandardMaterial color="#e4c995" emissive="#b47a39" emissiveIntensity={.65} transparent opacity={.78}/></mesh>
+    <pointLight position={[0,.27,.28]} intensity={5} distance={5} color="#ffc879"/>
+  </group>
+}
+
+function CarvedPanel({ position, rotation = [0,0,0] }: { position: [number,number,number]; rotation?: [number,number,number] }) {
+  return <group position={position} rotation={rotation}>
+    <mesh><boxGeometry args={[1.65,1.55,.08]}/><meshStandardMaterial color="#3a2116" roughness={.58}/></mesh>
+    <mesh position={[0,0,.05]}><boxGeometry args={[1.48,1.38,.025]}/><meshStandardMaterial color="#24150f" roughness={.65}/></mesh>
+    <mesh position={[0,0,.07]}><boxGeometry args={[1.32,1.22,.018]}/><meshStandardMaterial color="#51321f" roughness={.52}/></mesh>
+    {[[-.72,0],[.72,0]].map(([x,y],i)=><mesh key={i} position={[x,y,.08]}><boxGeometry args={[.035,1.48,.035]}/><meshStandardMaterial color="#9b7545" metalness={.45} roughness={.35}/></mesh>)}
+    {[[-0.0,-.68],[0,.68]].map(([x,y],i)=><mesh key={i} position={[x,y,.08]}><boxGeometry args={[1.48,.035,.035]}/><meshStandardMaterial color="#9b7545" metalness={.45} roughness={.35}/></mesh>)}
+  </group>
+}
+
 function Room({ books, onSelect, onScroll }: { books: Book[]; onSelect: (b: Book) => void; onScroll: () => void }) {
   const phaseBooks = phases.map((p, i) => books.filter(b => b.phase === p))
   return <>
     <color attach="background" args={['#100b08']} />
     <fog attach="fog" args={['#100b08', 13, 34]} />
-    <ambientLight intensity={.55} />
+    <ambientLight intensity={.32} />
+    <hemisphereLight args={["#c4b49a", "#21130d", .42]} />
     <pointLight position={[0, 6, 1]} intensity={90} distance={22} color="#ffcf8a" />
     <pointLight position={[-8, 4, -5]} intensity={48} distance={16} color="#d69b55" />
     <pointLight position={[8, 4, -5]} intensity={48} distance={16} color="#d69b55" />
-    <mesh position={[0, -.18, -4]}><boxGeometry args={[22, .35, 28]} /><meshStandardMaterial color="#241710" roughness={.3} /></mesh>
-    <mesh position={[0, 5.7, -4]}><boxGeometry args={[22, .3, 28]} /><meshStandardMaterial color="#241710" roughness={.8} /></mesh>
+    <mesh position={[0, -.18, -4]} receiveShadow><boxGeometry args={[22, .35, 28]} /><meshStandardMaterial color="#241710" roughness={.72} /></mesh>
+    {Array.from({length:11},(_,row)=>Array.from({length:9},(_,col)=><mesh key={row+'-'+col} position={[-10+col*2,-.002,-17+row*2.6]} receiveShadow>
+      <boxGeometry args={[1.96,.018,2.56]}/><meshStandardMaterial color={(row+col)%2===0?'#49301f':'#382318'} roughness={.34} metalness={.025}/>
+    </mesh>))}
+    {[-9,-6,-3,0,3,6,9].map(x=><mesh key={x} position={[x,.012,-4]}><boxGeometry args={[.025,.012,27.5]}/><meshStandardMaterial color="#9a7546" metalness={.42} roughness={.3}/></mesh>)}
+    <mesh position={[0, 5.7, -4]}><boxGeometry args={[22, .3, 28]} /><meshStandardMaterial color="#21150f" roughness={.82} /></mesh>
+    {[-16,-12,-8,-4,0,4,8].map(z=><group key={z} position={[0,5.42,z]}>
+      <mesh><boxGeometry args={[21.4,.34,.34]}/><meshStandardMaterial color="#5b3924" roughness={.42}/></mesh>
+      <mesh position={[0,-.19,0]}><boxGeometry args={[21.1,.035,.38]}/><meshStandardMaterial color="#a17a49" metalness={.3} roughness={.38}/></mesh>
+    </group>)}
+    {[-8,-4,0,4,8].map(x=><mesh key={x} position={[x,5.42,-4]}><boxGeometry args={[.28,.34,27.2]}/><meshStandardMaterial color="#51321f" roughness={.46}/></mesh>)}
     {[-11, 11].map(x => <mesh key={x} position={[x, 2.8, -4]}><boxGeometry args={[.35, 5.8, 28]} /><meshStandardMaterial color="#321d13" roughness={.6} /></mesh>)}
     <mesh position={[0, 2.8, -18]}><boxGeometry args={[22, 5.8, .35]} /><meshStandardMaterial color="#321d13" /></mesh>
+    {[-8.8,-6.9,6.9,8.8].map(x=><CarvedPanel key={x} position={[x,2.75,-17.78]}/>)}
+    {[-7.2,7.2].map(x=><WallSconce key={x} position={[x,3.7,-17.55]}/>)}
+    {[-8.5,-4.3,0,4.3,8.5].map(x=><group key={x} position={[x,0,-17.68]}>
+      <mesh position={[0,2.8,0]}><boxGeometry args={[.18,5.4,.18]}/><meshStandardMaterial color="#8b663c" metalness={.35} roughness={.38}/></mesh>
+      <mesh position={[0,5.48,0]}><boxGeometry args={[.38,.16,.38]}/><meshStandardMaterial color="#b18a52" metalness={.65} roughness={.28}/></mesh>
+    </group>)}
     {[-8, 8].map(x => <Shelf key={x} x={x} z={-7} books={phaseBooks[x < 0 ? 0 : 1]} onSelect={onSelect} />)}
     {[-8, 8].map(x => <Shelf key={x} x={x} z={-14} books={phaseBooks[x < 0 ? 2 : 3]} onSelect={onSelect} />)}
     <Shelf x={0} z={-17.4} books={[...phaseBooks[4], ...phaseBooks[5]]} onSelect={onSelect} />
+    {[-10.72,10.72].map(x=><group key={'panels'+x} position={[x,2.65,-8]} rotation={[0,x<0?Math.PI/2:-Math.PI/2,0]}>
+      {[-7,-3.5,0,3.5,7].map(z=><CarvedPanel key={z} position={[0,0,z]}/>)}
+    </group>)}
+    {[-10.72,10.72].flatMap(x=>[-5,-11,-17].map(z=><WallSconce key={x+'-'+z} position={[x*.995,3.4,z]} rotation={[0,x<0?Math.PI/2:-Math.PI/2,0]}/>))}
     {[-10.65, 10.65].map(x => <group key={x} position={[x,0,0]}>
       {[ -3, -9, -15 ].map(z => <group key={z} position={[0,0,z]}>
         <mesh position={[0,2.8,0]}><boxGeometry args={[.42,5.6,.55]}/><meshStandardMaterial color="#58351f" roughness={.38}/></mesh>
@@ -80,7 +133,12 @@ function Room({ books, onSelect, onScroll }: { books: Book[]; onSelect: (b: Book
         <pointLight position={[-.35,3.5,.5]} intensity={7} distance={4} color="#e6b66f"/>
       </group>)}
     </group>)}
-    <mesh position={[0,.025,-7.4]} rotation={[-Math.PI/2,0,0]}><circleGeometry args={[3.2,64]}/><meshStandardMaterial color="#493021" roughness={.92}/></mesh>
+    <mesh position={[0,.025,-7.4]} rotation={[-Math.PI/2,0,0]}><circleGeometry args={[3.2,64]}/><meshStandardMaterial color="#392018" roughness={.96}/></mesh>
+    <mesh position={[0,.03,-7.4]} rotation={[-Math.PI/2,0,0]}><ringGeometry args={[2.88,3.02,96]}/><meshStandardMaterial color="#a17a49" metalness={.3} roughness={.55}/></mesh>
+    <mesh position={[0,.034,-7.4]} rotation={[-Math.PI/2,0,0]}><ringGeometry args={[2.48,2.52,96]}/><meshStandardMaterial color="#a17a49" metalness={.3} roughness={.55}/></mesh>
+    <Chandelier position={[0,5.05,-7.4]}/>
+    <Chandelier position={[0,5.05,-14.4]}/>
+    <Chandelier position={[0,5.05,-1.2]}/>
     <mesh position={[0,.032,-7.4]} rotation={[-Math.PI/2,0,0]}><ringGeometry args={[2.7,2.82,64]}/><meshStandardMaterial color="#b18a52" metalness={.45} roughness={.5}/></mesh>
     {[-5,5].map(x => <group key={x} position={[x,0,-2]}>
       <mesh position={[0,2.4,0]}><boxGeometry args={[.22,4.8,.28]}/><meshStandardMaterial color="#6a4328" roughness={.4}/></mesh>
@@ -88,8 +146,17 @@ function Room({ books, onSelect, onScroll }: { books: Book[]; onSelect: (b: Book
       <mesh position={[0,.12,0]}><boxGeometry args={[.65,.24,.7]}/><meshStandardMaterial color="#a17c4c" metalness={.35}/></mesh>
     </group>)}
     <group position={[0, 0, -1]}>
-      <mesh position={[0, .75, -3]}><boxGeometry args={[3.5, .18, 1.8]} /><meshStandardMaterial color="#5a321c" roughness={.3} /></mesh>
-      {[[-1.55,.36,-3.7],[1.55,.36,-3.7],[-1.55,.36,-2.3],[1.55,.36,-2.3]].map(([x,y,z],i)=><mesh key={i} position={[x,y,z]}><boxGeometry args={[.18,.72,.18]} /><meshStandardMaterial color="#321b12" /></mesh>)}
+      <mesh position={[0,.78,-3]} castShadow receiveShadow><boxGeometry args={[3.65,.2,1.95]}/><meshStandardMaterial color="#633b24" roughness={.27} metalness={.04}/></mesh>
+      <mesh position={[0,.665,-3]}><boxGeometry args={[3.35,.09,1.65]}/><meshStandardMaterial color="#3c2418" roughness={.45}/></mesh>
+      {[[-1.58,.35,-3.78],[1.58,.35,-3.78],[-1.58,.35,-2.22],[1.58,.35,-2.22]].map(([x,y,z],i)=><group key={i} position={[x,y,z]}>
+        <mesh castShadow><boxGeometry args={[.2,.7,.2]}/><meshStandardMaterial color="#432718" roughness={.4}/></mesh>
+        <mesh position={[0,.34,0]}><boxGeometry args={[.3,.08,.3]}/><meshStandardMaterial color="#a17a49" metalness={.3}/></mesh>
+      </group>)}
+      <mesh position={[0,.91,-3]} rotation={[0,.12,0]}><boxGeometry args={[.78,.08,.58]}/><meshStandardMaterial color="#6c2520" roughness={.7}/></mesh>
+      <mesh position={[.08,.99,-3]} rotation={[0,.12,0]}><boxGeometry args={[.74,.018,.54]}/><meshStandardMaterial color="#d7bd87" roughness={.9}/></mesh>
+      <mesh position={[-.85,.91,-3.05]}><cylinderGeometry args={[.055,.075,.28,12]}/><meshStandardMaterial color="#b18a52" metalness={.82} roughness={.22}/></mesh>
+      <mesh position={[-.85,1.12,-3.05]}><cylinderGeometry args={[.065,.04,.18,12]}/><meshStandardMaterial color="#e4c995" emissive="#a86a2b" emissiveIntensity={.7}/></mesh>
+      <pointLight position={[-.85,1.2,-3.05]} intensity={2.5} distance={3} color="#ffc879"/>
     </group>
     <Float speed={.7} floatIntensity={.08}><group position={[0, 1.35, -3]} onClick={onScroll}>
       <mesh><boxGeometry args={[1.2,.035,.72]} /><meshStandardMaterial color="#b99a61" roughness={.9} /></mesh>
@@ -121,7 +188,7 @@ function App() {
   const updateStatus = (status: ReadingStatus) => { if (!selected) return; updateBook({ ...selected, status, page: status === 'finished' && selected.pages ? selected.pages : selected.page }) }
   const progress = (b: Book) => b.pages ? Math.round(Math.min(100, b.page / b.pages * 100)) : b.status === 'finished' ? 100 : 0
   return <main className="app-shell">
-    <Canvas camera={{ position: [0, 1.65, 7], fov: 67 }} shadows dpr={[1, 1.7]}>
+    <Canvas camera={{ position: [0, 1.65, 7], fov: 62 }} shadows dpr={[1, 1.5]} gl={{ antialias: true, toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 1.12 }}>
       <Room books={books} onSelect={setSelected} onScroll={() => setShowScroll(true)} />
     </Canvas>
     <header className="topbar">
