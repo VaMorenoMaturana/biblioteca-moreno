@@ -37,3 +37,15 @@ canvas{touch-action:pan-y}
   .mobile-note{bottom:67px;line-height:1.45;border:1px solid rgba(185,154,97,.2);backdrop-filter:blur(8px)}
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+
+
+/* Atmosfera de sala histórica */
+.app-shell:after{content:"";position:absolute;inset:0;pointer-events:none;z-index:1;background:radial-gradient(ellipse at 50% 42%,transparent 38%,rgba(8,4,2,.22) 76%,rgba(5,3,2,.62) 100%);mix-blend-mode:multiply}
+.topbar,.side-hint,.scroll-tab,.explore-tab,.bottom-caption,.overlay,.help-card,.mobile-note{z-index:3}
+.topbar{background:linear-gradient(180deg,rgba(8,5,3,.94),rgba(8,5,3,.42) 68%,transparent)}
+.brand-title{color:#f0e3ca;text-shadow:0 2px 14px rgba(0,0,0,.65)}
+.brand-subtitle{color:#c2a77a}
+.explore-tab{box-shadow:0 7px 26px rgba(0,0,0,.35),inset 0 1px rgba(255,235,190,.18)}
+.parchment{box-shadow:0 28px 100px rgba(0,0,0,.82),inset 0 0 42px rgba(95,60,25,.24),0 0 0 1px rgba(238,211,158,.12)}
+.book-detail{box-shadow:0 24px 90px rgba(0,0,0,.82),inset 0 1px rgba(255,225,174,.08)}
+@media(max-width:700px){.app-shell:after{background:radial-gradient(ellipse at 50% 42%,transparent 48%,rgba(5,3,2,.45) 100%)}}
