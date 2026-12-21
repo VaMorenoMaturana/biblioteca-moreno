@@ -79,6 +79,39 @@ function WallSconce({ position, rotation = [0,0,0] }: { position: [number,number
   </group>
 }
 
+
+function ReadingChair({ position, rotation = 0 }: { position: [number, number, number]; rotation?: number }) {
+  const leather = <meshStandardMaterial color="#48231b" roughness={.72} />;
+  const darkWood = <meshStandardMaterial color="#392216" roughness={.38} />;
+  const brass = <meshStandardMaterial color="#a77c42" metalness={.72} roughness={.28} />;
+  return <group position={position} rotation={[0, rotation, 0]}>
+    {/* Estructura de nogal y patas torneadas */}
+    {[[-.57,.28,-.48],[.57,.28,-.48],[-.57,.28,.48],[.57,.28,.48]].map(([x,y,z],i)=><group key={i} position={[x,y,z]}>
+      <mesh castShadow><cylinderGeometry args={[.075,.095,.56,12]}/>{darkWood}</mesh>
+      <mesh position={[0,.27,0]}><cylinderGeometry args={[.095,.07,.07,12]}/>{brass}</mesh>
+      <mesh position={[0,-.24,0]}><sphereGeometry args={[.09,12,8]}/>{darkWood}</mesh>
+    </group>)}
+    {/* Asiento acolchado */}
+    <mesh position={[0,.62,0]} castShadow receiveShadow><boxGeometry args={[1.28,.24,1.18]}/>{leather}</mesh>
+    <mesh position={[0,.76,-.02]}><boxGeometry args={[1.12,.035,1.02]}/><meshStandardMaterial color="#63352a" roughness={.86}/></mesh>
+    {/* Respaldo alto y ligeramente reclinado */}
+    <group position={[0,1.34,-.49]} rotation={[-.09,0,0]}>
+      <mesh castShadow><boxGeometry args={[1.28,1.18,.22]}/>{leather}</mesh>
+      <mesh position={[0,0,.12]}><boxGeometry args={[1.08,.98,.025]}/><meshStandardMaterial color="#542a21" roughness={.78}/></mesh>
+      <mesh position={[0,.48,.14]}><boxGeometry args={[1.18,.07,.05]}/>{darkWood}</mesh>
+      {[-.48,.48].map(x=><mesh key={x} position={[x,0,.15]}><sphereGeometry args={[.045,10,8]}/>{brass}</mesh>)}
+    </group>
+    {/* Brazos de madera con tapizado */}
+    {[-.69,.69].map(x=><group key={x} position={[x,.94,0]}>
+      <mesh position={[0,-.08,0]} castShadow><boxGeometry args={[.16,.55,1.05]}/>{darkWood}</mesh>
+      <mesh position={[0,.2,.02]}><boxGeometry args={[.2,.13,1.1]}/>{leather}</mesh>
+      <mesh position={[0,.27,.02]}><boxGeometry args={[.17,.025,1.02]}/>{brass}</mesh>
+    </group>)}
+    {/* Tachuelas discretas */}
+    {Array.from({length:7},(_,i)=><mesh key={i} position={[-.48+i*.16,1.34,-.355]}><sphereGeometry args={[.018,8,6]}/>{brass}</mesh>)}
+  </group>
+}
+
 function CarvedPanel({ position, rotation = [0,0,0] }: { position: [number,number,number]; rotation?: [number,number,number] }) {
   return <group position={position} rotation={rotation}>
     <mesh><boxGeometry args={[1.65,1.55,.08]}/><meshStandardMaterial color="#3a2116" roughness={.58}/></mesh>
@@ -194,6 +227,8 @@ function Room({ books, onSelect, onScroll }: { books: Book[]; onSelect: (b: Book
       <mesh position={[0,4.85,0]}><boxGeometry args={[.65,.22,.7]}/><meshStandardMaterial color="#a17c4c" metalness={.35}/></mesh>
       <mesh position={[0,.12,0]}><boxGeometry args={[.65,.24,.7]}/><meshStandardMaterial color="#a17c4c" metalness={.35}/></mesh>
     </group>)}
+    <ReadingChair position={[-3.15,0,-4.15]} rotation={Math.PI/2} />
+    <ReadingChair position={[3.15,0,-4.15]} rotation={-Math.PI/2} />
     <group position={[0, 0, -1]}>
       <mesh position={[0,.78,-3]} castShadow receiveShadow><boxGeometry args={[3.65,.2,1.95]}/><meshStandardMaterial color="#633b24" roughness={.27} metalness={.04}/></mesh>
       <mesh position={[0,.665,-3]}><boxGeometry args={[3.35,.09,1.65]}/><meshStandardMaterial color="#3c2418" roughness={.45}/></mesh>
