@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Canvas } from '@react-three/fiber'
+import { Canvas, useThree } from '@react-three/fiber'
 import { Environment, PointerLockControls, Text, Float } from '@react-three/drei'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
@@ -87,6 +87,55 @@ function CarvedPanel({ position, rotation = [0,0,0] }: { position: [number,numbe
     {[[-.72,0],[.72,0]].map(([x,y],i)=><mesh key={i} position={[x,y,.08]}><boxGeometry args={[.035,1.48,.035]}/><meshStandardMaterial color="#9b7545" metalness={.45} roughness={.35}/></mesh>)}
     {[[-0.0,-.68],[0,.68]].map(([x,y],i)=><mesh key={i} position={[x,y,.08]}><boxGeometry args={[1.48,.035,.035]}/><meshStandardMaterial color="#9b7545" metalness={.45} roughness={.35}/></mesh>)}
   </group>
+}
+
+function FirstPersonMovement() {
+  const { camera } = useThree()
+  const keys = useRef<Record<string, boolean>>({})
+  const direction = useRef(new THREE.Vector3())
+  const right = useRef(new THREE.Vector3())
+  const forward = useRef(new THREE.Vector3())
+  useEffect(() => {
+    const down = (event: KeyboardEvent) => {
+      if (['INPUT', 'TEXTAREA'].includes((event.target as HTMLElement)?.tagName)) return
+      const key = event.key.toLowerCase()
+      if (['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(key)) {
+        keys.current[key] = true
+        event.preventDefault()
+      }
+    }
+    const up = (event: KeyboardEvent) => { keys.current[event.key.toLowerCase()] = false }
+    const clear = () => { keys.current = {} }
+    window.addEventListener('keydown', down)
+    window.addEventListener('keyup', up)
+    window.addEventListener('blur', clear)
+    document.addEventListener('pointerlockchange', clear)
+    return () => {
+      window.removeEventListener('keydown', down)
+      window.removeEventListener('keyup', up)
+      window.removeEventListener('blur', clear)
+      document.removeEventListener('pointerlockchange', clear)
+    }
+  }, [])
+  useFrame((_, delta) => {
+    if (!document.pointerLockElement || document.querySelector('.overlay')) return
+    const k = keys.current
+    const forwardInput = Number(!!(k.w || k.arrowup)) - Number(!!(k.s || k.arrowdown))
+    const sideInput = Number(!!(k.d || k.arrowright)) - Number(!!(k.a || k.arrowleft))
+    if (!forwardInput && !sideInput) return
+    camera.getWorldDirection(direction.current)
+    direction.current.y = 0
+    direction.current.normalize()
+    right.current.crossVectors(direction.current, camera.up).normalize().negate()
+    forward.current.copy(direction.current).multiplyScalar(forwardInput)
+    right.current.multiplyScalar(sideInput)
+    forward.current.add(right.current).normalize().multiplyScalar(Math.min(delta, 0.05) * 4.1)
+    camera.position.add(forward.current)
+    camera.position.x = THREE.MathUtils.clamp(camera.position.x, -9.6, 9.6)
+    camera.position.z = THREE.MathUtils.clamp(camera.position.z, -18.8, 9.2)
+    camera.position.y = 1.65
+  })
+  return null
 }
 
 function Room({ books, onSelect, onScroll }: { books: Book[]; onSelect: (b: Book) => void; onScroll: () => void }) {
@@ -189,7 +238,7 @@ function App() {
   const progress = (b: Book) => b.pages ? Math.round(Math.min(100, b.page / b.pages * 100)) : b.status === 'finished' ? 100 : 0
   return <main className="app-shell">
     <Canvas camera={{ position: [0, 1.65, 7], fov: 62 }} shadows dpr={[1, 1.5]} gl={{ antialias: true, toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 1.12 }}>
-      <Room books={books} onSelect={setSelected} onScroll={() => setShowScroll(true)} />
+      <Room books={books} onSelect={setSelected} onScroll={() => setShowScroll(true)} />\n      <FirstPersonMovement />
     </Canvas>
     <header className="topbar">
       <div className="brand-mark">M</div><div><div className="brand-title">Biblioteca Moreno</div><div className="brand-subtitle">SAPIENTIA · DISCIPLINA · VIRTUS</div></div>
