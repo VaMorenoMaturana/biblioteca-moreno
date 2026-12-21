@@ -63,7 +63,7 @@ function Chandelier({ position }: { position: [number, number, number] }) {
     {Array.from({length:8},(_,i)=>{const a=i*Math.PI/4;return <group key={i} position={[Math.cos(a)*.69,-.02,Math.sin(a)*.69]}>
       <mesh rotation={[0,0,-Math.cos(a)*.45]} position={[-Math.cos(a)*.13,-.12,-Math.sin(a)*.13]}><cylinderGeometry args={[.018,.025,.38,8]}/><meshStandardMaterial color="#a77c42" metalness={.85} roughness={.22}/></mesh>
       <mesh position={[0,-.3,0]}><cylinderGeometry args={[.09,.065,.2,12]}/><meshStandardMaterial color="#d7bd87" emissive="#9d6b2e" emissiveIntensity={.55} transparent opacity={.82}/></mesh>
-      <pointLight position={[0,-.36,0]} intensity={2.8} distance={4} color="#ffcf8a"/>
+
     </group>})}
     <mesh position={[0,-.42,0]}><sphereGeometry args={[.12,16,12]}/><meshStandardMaterial color="#b18a52" metalness={.9} roughness={.18}/></mesh>
     <pointLight position={[0,-.25,0]} intensity={12} distance={10} color="#ffca7a"/>
@@ -100,7 +100,7 @@ function Room({ books, onSelect, onScroll }: { books: Book[]; onSelect: (b: Book
     <pointLight position={[-8, 4, -5]} intensity={48} distance={16} color="#d69b55" />
     <pointLight position={[8, 4, -5]} intensity={48} distance={16} color="#d69b55" />
     <mesh position={[0, -.18, -4]} receiveShadow><boxGeometry args={[22, .35, 28]} /><meshStandardMaterial color="#241710" roughness={.72} /></mesh>
-    {Array.from({length:11},(_,row)=>Array.from({length:9},(_,col)=><mesh key={row+'-'+col} position={[-10+col*2,-.002,-17+row*2.6]} receiveShadow>
+    {Array.from({length:11},(_,row)=>Array.from({length:11},(_,col)=><mesh key={row+'-'+col} position={[-10+col*2,-.002,-17+row*2.6]} receiveShadow>
       <boxGeometry args={[1.96,.018,2.56]}/><meshStandardMaterial color={(row+col)%2===0?'#49301f':'#382318'} roughness={.34} metalness={.025}/>
     </mesh>))}
     {[-9,-6,-3,0,3,6,9].map(x=><mesh key={x} position={[x,.012,-4]}><boxGeometry args={[.025,.012,27.5]}/><meshStandardMaterial color="#9a7546" metalness={.42} roughness={.3}/></mesh>)}
