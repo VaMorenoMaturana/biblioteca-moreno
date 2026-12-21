@@ -196,7 +196,8 @@ function AtmosphericDust() {
     const attr = geometry.getAttribute('position') as THREE.BufferAttribute
     const a = attr.array as Float32Array
     for (let i=0;i<240;i++) {
-      a[i*3] += Math.sin(i*1.7 + a[i*3+1]) * delta * .018\n      a[i*3+1] += delta * (.014 + (i%7)*.006)
+      a[i*3] += Math.sin(i*1.7 + a[i*3+1]) * delta * .018
+      a[i*3+1] += delta * (.014 + (i%7)*.006)
       if (a[i*3+1] > 5.45) a[i*3+1] = .35
     }
     attr.needsUpdate = true
@@ -420,7 +421,8 @@ function Room({ books, onSelect, onScroll }: { books: Book[]; onSelect: (b: Book
 
       </group>)}
     </group>)}
-    <Fireplace position={[-10.62,0,4.8]} rotation={Math.PI/2} />\n    <mesh position={[0,.025,-7.4]} rotation={[-Math.PI/2,0,0]}><circleGeometry args={[3.2,64]}/><meshStandardMaterial color="#392018" roughness={.96}/></mesh>
+    <Fireplace position={[-10.62,0,4.8]} rotation={Math.PI/2} />
+    <mesh position={[0,.025,-7.4]} rotation={[-Math.PI/2,0,0]}><circleGeometry args={[3.2,64]}/><meshStandardMaterial color="#392018" roughness={.96}/></mesh>
     <mesh position={[0,.03,-7.4]} rotation={[-Math.PI/2,0,0]}><ringGeometry args={[2.88,3.02,96]}/><meshStandardMaterial color="#a17a49" metalness={.3} roughness={.55}/></mesh>
     <mesh position={[0,.034,-7.4]} rotation={[-Math.PI/2,0,0]}><ringGeometry args={[2.48,2.52,96]}/><meshStandardMaterial color="#a17a49" metalness={.3} roughness={.55}/></mesh>
     <Chandelier position={[0,5.05,-7.4]}/>
