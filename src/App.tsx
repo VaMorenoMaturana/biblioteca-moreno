@@ -81,18 +81,15 @@ function WallSconce({ position, rotation = [0,0,0] }: { position: [number,number
 
 
 function ReadingChair({ position, rotation = 0 }: { position: [number, number, number]; rotation?: number }) {
-  const leather = <meshStandardMaterial color="#48231b" roughness={.72} />;
-  const darkWood = <meshStandardMaterial color="#392216" roughness={.38} />;
-  const brass = <meshStandardMaterial color="#a77c42" metalness={.72} roughness={.28} />;
   return <group position={position} rotation={[0, rotation, 0]}>
     {/* Estructura de nogal y patas torneadas */}
     {[[-.57,.28,-.48],[.57,.28,-.48],[-.57,.28,.48],[.57,.28,.48]].map(([x,y,z],i)=><group key={i} position={[x,y,z]}>
-      <mesh castShadow><cylinderGeometry args={[.075,.095,.56,12]}/>{darkWood}</mesh>
-      <mesh position={[0,.27,0]}><cylinderGeometry args={[.095,.07,.07,12]}/>{brass}</mesh>
+      <mesh castShadow><cylinderGeometry args={[.075,.095,.56,12]}/><meshStandardMaterial color="#392216" roughness={.38}/></mesh>
+      <mesh position={[0,.27,0]}><cylinderGeometry args={[.095,.07,.07,12]}/><meshStandardMaterial color="#a77c42" metalness={.72} roughness={.28}/></mesh>
       <mesh position={[0,-.24,0]}><sphereGeometry args={[.09,12,8]}/>{darkWood}</mesh>
     </group>)}
     {/* Asiento acolchado */}
-    <mesh position={[0,.62,0]} castShadow receiveShadow><boxGeometry args={[1.28,.24,1.18]}/>{leather}</mesh>
+    <mesh position={[0,.62,0]} castShadow receiveShadow><boxGeometry args={[1.28,.24,1.18]}/><meshStandardMaterial color="#48231b" roughness={.72}/></mesh>
     <mesh position={[0,.76,-.02]}><boxGeometry args={[1.12,.035,1.02]}/><meshStandardMaterial color="#63352a" roughness={.86}/></mesh>
     {/* Respaldo alto y ligeramente reclinado */}
     <group position={[0,1.34,-.49]} rotation={[-.09,0,0]}>
