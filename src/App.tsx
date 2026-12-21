@@ -56,56 +56,128 @@ function Shelf({ x, z, books, onSelect }: { x: number; z: number; books: Book[];
   </group>
 }
 
-function Chandelier({ position }: { position: [number, number, number] }) {
+function CandleFlame({ position = [0,0,0] }: { position?: [number,number,number] }) {
+  const flame = useRef<THREE.Mesh>(null)
+  const glow = useRef<THREE.Mesh>(null)
+  useFrame((state) => {
+    const t = state.clock.elapsedTime
+    const flicker = Math.sin(t * 17 + position[0] * 8) * .12 + Math.sin(t * 29 + position[2] * 5) * .07
+    if (flame.current) {
+      flame.current.scale.set(1 + flicker * .22, 1 + flicker * .34, 1 + flicker * .22)
+      flame.current.rotation.z = Math.sin(t * 13 + position[0]) * .09
+    }
+    if (glow.current) glow.current.scale.setScalar(1 + flicker * .16)
+  })
   return <group position={position}>
-    <mesh position={[0,.72,0]}><cylinderGeometry args={[.045,.06,1.35,12]}/><meshStandardMaterial color="#8d693b" metalness={.82} roughness={.24}/></mesh>
-    <mesh position={[0,.02,0]}><torusGeometry args={[.72,.035,8,48]}/><meshStandardMaterial color="#b18a52" metalness={.88} roughness={.2}/></mesh>
-    {Array.from({length:8},(_,i)=>{const a=i*Math.PI/4;return <group key={i} position={[Math.cos(a)*.69,-.02,Math.sin(a)*.69]}>
-      <mesh rotation={[0,0,-Math.cos(a)*.45]} position={[-Math.cos(a)*.13,-.12,-Math.sin(a)*.13]}><cylinderGeometry args={[.018,.025,.38,8]}/><meshStandardMaterial color="#a77c42" metalness={.85} roughness={.22}/></mesh>
-      <mesh position={[0,-.3,0]}><cylinderGeometry args={[.09,.065,.2,12]}/><meshStandardMaterial color="#d7bd87" emissive="#9d6b2e" emissiveIntensity={.55} transparent opacity={.82}/></mesh>
-
-    </group>})}
-    <mesh position={[0,-.42,0]}><sphereGeometry args={[.12,16,12]}/><meshStandardMaterial color="#b18a52" metalness={.9} roughness={.18}/></mesh>
-
+    <mesh ref={flame} position={[0,.105,0]} rotation={[0,0,.04]}>
+      <coneGeometry args={[.038,.19,9]}/>
+      <meshStandardMaterial color="#ffb347" emissive="#ff7418" emissiveIntensity={3.2} roughness={.28}/>
+    </mesh>
+    <mesh ref={glow} position={[0,.1,0]}>
+      <sphereGeometry args={[.085,10,8]}/>
+      <meshBasicMaterial color="#ff9a3d" transparent opacity={.2} depthWrite={false}/>
+    </mesh>
+    <mesh position={[0,.012,0]}>
+      <cylinderGeometry args={[.018,.018,.045,8]}/>
+      <meshStandardMaterial color="#28201a" roughness={.9}/>
+    </mesh>
   </group>
 }
 
+function Chandelier({ position }: { position: [number, number, number] }) {
+  const target = useMemo(() => {
+    const object = new THREE.Object3D()
+    object.position.set(0,-4.2,0)
+    return object
+  }, [])
+  return <group position={position}>
+    <primitive object={target}/>
+    <spotLight target={target} position={[0,-.12,0]} color="#ffbd70" intensity={15} distance={10} angle={.92} penumbra={.82} decay={2} castShadow shadow-mapSize-width={512} shadow-mapSize-height={512} shadow-camera-near={.1} shadow-camera-far={11} shadow-bias={-0.00018} shadow-normalBias={.025}/>
+    <mesh position={[0,.72,0]}><cylinderGeometry args={[.045,.06,1.35,12]}/><meshStandardMaterial color="#8d693b" metalness={.88} roughness={.2}/></mesh>
+    <mesh position={[0,.02,0]}><torusGeometry args={[.72,.035,8,48]}/><meshStandardMaterial color="#b18a52" metalness={.9} roughness={.18}/></mesh>
+    {Array.from({length:8},(_,i)=>{const a=i*Math.PI/4;return <group key={i} position={[Math.cos(a)*.69,-.02,Math.sin(a)*.69]}>
+      <mesh rotation={[0,0,-Math.cos(a)*.45]} position={[-Math.cos(a)*.13,-.12,-Math.sin(a)*.13]}><cylinderGeometry args={[.018,.025,.38,8]}/><meshStandardMaterial color="#a77c42" metalness={.88} roughness={.2}/></mesh>
+      <mesh position={[0,-.3,0]}><cylinderGeometry args={[.09,.065,.2,16]}/><meshStandardMaterial color="#e9d9b9" roughness={.82} /></mesh>
+      <CandleFlame position={[0,-.18,0]}/>
+    </group>})}
+    <mesh position={[0,-.42,0]}><sphereGeometry args={[.12,16,12]}/><meshStandardMaterial color="#b18a52" metalness={.92} roughness={.16}/></mesh>
+  </group>
+}
 function WallSconce({ position, rotation = [0,0,0] }: { position: [number,number,number]; rotation?: [number,number,number] }) {
   return <group position={position} rotation={rotation}>
     <mesh position={[0,0,.02]}><boxGeometry args={[.34,.52,.09]}/><meshStandardMaterial color="#4b2b1b" roughness={.38}/></mesh>
     <mesh position={[0,.08,.1]}><cylinderGeometry args={[.025,.035,.3,10]}/><meshStandardMaterial color="#b18a52" metalness={.82} roughness={.22}/></mesh>
-    <mesh position={[0,.28,.12]}><cylinderGeometry args={[.12,.075,.2,16]}/><meshStandardMaterial color="#e4c995" emissive="#b47a39" emissiveIntensity={.65} transparent opacity={.78}/></mesh>
+    <mesh position={[0,.28,.12]}><cylinderGeometry args={[.12,.075,.2,16]}/><meshStandardMaterial color="#e4c995" roughness={.82}/></mesh><CandleFlame position={[0,.4,.12]}/>
 
   </group>
 }
 
 
+
+function ForestLayer({ side, distance, centerZ, seed }: { side: -1 | 1; distance: number; centerZ: number; seed: number }) {
+  const trunks = useRef<THREE.InstancedMesh>(null)
+  const lower = useRef<THREE.InstancedMesh>(null)
+  const upper = useRef<THREE.InstancedMesh>(null)
+  const dummy = useMemo(() => new THREE.Object3D(), [])
+  const trees = useMemo(() => Array.from({length:9},(_,i) => ({
+    z: (i-4)*1.42 + Math.sin((i+seed)*8.1)*.38,
+    height: 4.2 + ((i*17+seed*11)%7)*.48,
+    width: .78 + ((i*13+seed*7)%5)*.12
+  })),[seed])
+  useEffect(() => {
+    trees.forEach((tree,i) => {
+      dummy.position.set(0,tree.height*.5,tree.z)
+      dummy.scale.set(1,tree.height,1)
+      dummy.rotation.set(0,0,0); dummy.updateMatrix()
+      trunks.current?.setMatrixAt(i,dummy.matrix)
+      dummy.position.set(0,tree.height*.68,tree.z)
+      dummy.scale.set(tree.width,tree.height*.48,tree.width)
+      dummy.updateMatrix()
+      lower.current?.setMatrixAt(i,dummy.matrix)
+      dummy.position.set(0,tree.height*.94,tree.z)
+      dummy.scale.set(tree.width*.72,tree.height*.36,tree.width*.72)
+      dummy.updateMatrix()
+      upper.current?.setMatrixAt(i,dummy.matrix)
+    })
+    if (trunks.current) trunks.current.instanceMatrix.needsUpdate=true
+    if (lower.current) lower.current.instanceMatrix.needsUpdate=true
+    if (upper.current) upper.current.instanceMatrix.needsUpdate=true
+  },[trees,dummy])
+  return <group position={[side*distance,0,centerZ]}>
+    <instancedMesh ref={trunks} args={[undefined,undefined,trees.length]} castShadow>
+      <cylinderGeometry args={[.075,.13,1,7]}/>
+      <meshStandardMaterial color="#30251b" roughness={1}/>
+    </instancedMesh>
+    <instancedMesh ref={lower} args={[undefined,undefined,trees.length]}>
+      <coneGeometry args={[1,1,7]}/>
+      <meshStandardMaterial color={distance>16?"#14251e":"#1b3025"} roughness={1}/>
+    </instancedMesh>
+    <instancedMesh ref={upper} args={[undefined,undefined,trees.length]}>
+      <coneGeometry args={[1,1,7]}/>
+      <meshStandardMaterial color={distance>16?"#1a3026":"#243b2d"} roughness={1}/>
+    </instancedMesh>
+  </group>
+}
 
 function ForestWindow({ side, z }: { side: -1 | 1; z: number }) {
   return <group position={[side * 10.76, 0, z]}>
-    {/* Paisaje exterior: profundidad oscura, luna y siluetas de árboles */}
-    <group position={[side * .55, 0, 0]}>
-      <mesh position={[0,3.0,0]}><boxGeometry args={[.08,3.55,3.35]}/><meshBasicMaterial color="#101d25"/></mesh>
-      <mesh position={[side*.055,4.05,-.82]} rotation={[0,Math.PI/2,0]}><circleGeometry args={[.43,32]}/><meshBasicMaterial color="#d5d9d1"/></mesh>
-      <mesh position={[side*.08,4.05,-.82]} rotation={[0,Math.PI/2,0]}><circleGeometry args={[.55,32]}/><meshBasicMaterial color="#aabac0" transparent opacity={.13} depthWrite={false}/></mesh>
-      {[-1.25,-.78,-.28,.35,.9,1.3].map((p,i)=><group key={i} position={[0,0,p]}>
-        <mesh position={[0,1.15,0]}><cylinderGeometry args={[.055,.09,2.3,7]}/><meshBasicMaterial color="#17251f"/></mesh>
-        <mesh position={[0,2.05,0]}><coneGeometry args={[.48,1.65,7]}/><meshBasicMaterial color={i%2?"#1b3029":"#20372e"}/></mesh>
-        <mesh position={[0,2.72,0]}><coneGeometry args={[.34,1.25,7]}/><meshBasicMaterial color="#243b31"/></mesh>
-      </group>)}
-      <mesh position={[0,.08,0]}><boxGeometry args={[.1,.22,3.3]}/><meshBasicMaterial color="#17251f"/></mesh>
-    </group>
+    {/* Bosque volumétrico en capas: árboles cercanos, intermedios y horizonte */}
+    {[3.2,8,15,25].map((distance,i)=><ForestLayer key={distance} side={side} distance={distance} centerZ={0} seed={i+(z< -9?4:0)}/>)}
+    <mesh position={[side*18,-.16,0]} rotation={[-Math.PI/2,0,0]}>
+      <planeGeometry args={[48,34]}/>
+      <meshStandardMaterial color="#101a14" roughness={1}/>
+    </mesh>
+    <mesh position={[side*25,4.05,-.82]} rotation={[0,Math.PI/2,0]}><circleGeometry args={[.43,32]}/><meshBasicMaterial color="#d5d9d1"/></mesh>
+    <mesh position={[side*24.96,4.05,-.82]} rotation={[0,Math.PI/2,0]}><circleGeometry args={[.7,32]}/><meshBasicMaterial color="#aabac0" transparent opacity={.1} depthWrite={false}/></mesh>
     {/* Vidrio frío y carpintería de nogal */}
-    <mesh position={[0,3.0,0]}><boxGeometry args={[.055,3.55,3.35]}/><meshPhysicalMaterial color="#9fb6c2" roughness={.16} metalness={.08} transparent opacity={.17} transmission={.12}/></mesh>
-    {[-1.72,1.72].map(p=><mesh key={p} position={[0,3,p]}><boxGeometry args={[.22,4.05,.18]}/><meshStandardMaterial color="#3b2418" roughness={.36}/></mesh>)}
-    {[1.0,4.98].map(y=><mesh key={y} position={[0,y,0]}><boxGeometry args={[.24,.2,3.62]}/><meshStandardMaterial color="#4a2b1b" roughness={.38}/></mesh>)}
-    <mesh position={[0,3,-.02]}><boxGeometry args={[.24,3.65,.13]}/><meshStandardMaterial color="#5a3822" roughness={.4}/></mesh>
-    <mesh position={[0,3,0]}><boxGeometry args={[.25,.13,3.42]}/><meshStandardMaterial color="#5a3822" roughness={.4}/></mesh>
-    <mesh position={[0,1.02,0]}><boxGeometry args={[.34,.16,3.7]}/><meshStandardMaterial color="#9b7545" roughness={.38} metalness={.25}/></mesh>
-
+    <mesh position={[0,3.0,0]}><boxGeometry args={[.055,3.55,3.35]}/><meshPhysicalMaterial color="#9fb6c2" roughness={.12} metalness={.06} transparent opacity={.12} transmission={.18}/></mesh>
+    {[-1.72,1.72].map(p=><mesh key={p} position={[0,3,p]} castShadow><boxGeometry args={[.22,4.05,.18]}/><meshStandardMaterial color="#3b2418" roughness={.32}/></mesh>)}
+    {[1.0,4.98].map(y=><mesh key={y} position={[0,y,0]} castShadow><boxGeometry args={[.24,.2,3.62]}/><meshStandardMaterial color="#4a2b1b" roughness={.34}/></mesh>)}
+    <mesh position={[0,3,-.02]}><boxGeometry args={[.24,3.65,.13]}/><meshStandardMaterial color="#5a3822" roughness={.38}/></mesh>
+    <mesh position={[0,3,0]}><boxGeometry args={[.25,.13,3.42]}/><meshStandardMaterial color="#5a3822" roughness={.38}/></mesh>
+    <mesh position={[0,1.02,0]} castShadow><boxGeometry args={[.34,.16,3.7]}/><meshStandardMaterial color="#9b7545" roughness={.34} metalness={.25}/></mesh>
   </group>
 }
-
 function AtmosphericDust() {
   const points = useRef<THREE.Points>(null)
   const geometry = useMemo(() => {
@@ -229,7 +301,7 @@ function FirstPersonMovement() {
     const k=keys.current
     const f=Number(!!(k.w||k.arrowup))-Number(!!(k.s||k.arrowdown))
     const side=Number(!!(k.d||k.arrowright))-Number(!!(k.a||k.arrowleft))
-    if (!f&&!side) { camera.position.y=THREE.MathUtils.lerp(camera.position.y,1.65,.12); return }
+    if (!f&&!side) { camera.position.y=THREE.MathUtils.lerp(camera.position.y,1.78,.12); return }
     camera.getWorldDirection(direction.current)
     direction.current.y=0
     direction.current.normalize()
@@ -243,7 +315,7 @@ function FirstPersonMovement() {
     if (!blocked(nx,camera.position.z)) camera.position.x=nx
     if (!blocked(camera.position.x,nz)) camera.position.z=nz
     walkTime.current+=delta*9
-    camera.position.y=THREE.MathUtils.lerp(camera.position.y,1.65+Math.sin(walkTime.current)*.025,.18)
+    camera.position.y=THREE.MathUtils.lerp(camera.position.y,1.78+Math.sin(walkTime.current)*.025,.18)
   })
   return null
 }
@@ -255,7 +327,7 @@ function Room({ books, onSelect, onScroll }: { books: Book[]; onSelect: (b: Book
     <fog attach="fog" args={['#100b08', 13, 34]} />
     <ambientLight intensity={.14} />
     <hemisphereLight args={["#9aaec0", "#160d09", .3]} />
-    <directionalLight position={[-4,8,5]} intensity={2.0} color="#f2d9ae" castShadow shadow-mapSize-width={1024} shadow-mapSize-height={1024} shadow-camera-near={.5} shadow-camera-far={32} shadow-camera-left={-16} shadow-camera-right={16} shadow-camera-top={12} shadow-camera-bottom={-12} shadow-bias={-0.00012} shadow-normalBias={0.035} shadow-radius={3} />
+    <directionalLight position={[-5,9,6]} intensity={2.25} color="#f2d9ae" castShadow shadow-mapSize-width={1024} shadow-mapSize-height={1024} shadow-camera-near={.5} shadow-camera-far={32} shadow-camera-left={-16} shadow-camera-right={16} shadow-camera-top={12} shadow-camera-bottom={-12} shadow-bias={-0.00012} shadow-normalBias={0.035} shadow-radius={3} />
     <pointLight position={[0, 6, 1]} intensity={34} distance={22} color="#ffcf8a" />
     <pointLight position={[-8, 4, -5]} intensity={17} distance={16} color="#d69b55" />
     <pointLight position={[8, 4, -5]} intensity={17} distance={16} color="#d69b55" />
@@ -264,7 +336,7 @@ function Room({ books, onSelect, onScroll }: { books: Book[]; onSelect: (b: Book
       <boxGeometry args={[1.96,.018,2.56]}/><meshStandardMaterial color={(row+col)%2===0?'#49301f':'#382318'} roughness={.34} metalness={.025}/>
     </mesh>))}
     {[-9,-6,-3,0,3,6,9].map(x=><mesh key={x} position={[x,.012,-4]}><boxGeometry args={[.025,.012,27.5]}/><meshStandardMaterial color="#9a7546" metalness={.42} roughness={.3}/></mesh>)}
-    <mesh position={[0, 5.7, -4]} castShadow><boxGeometry args={[22, .3, 28]} /><meshStandardMaterial color="#21150f" roughness={.82} /></mesh>
+    <mesh position={[0, 5.7, -4]} castShadow receiveShadow><boxGeometry args={[22, .3, 28]} /><meshStandardMaterial color="#21150f" roughness={.82} /></mesh>
     {[-16,-12,-8,-4,0,4,8].map(z=><group key={z} position={[0,5.42,z]}>
       <mesh><boxGeometry args={[21.4,.34,.34]}/><meshStandardMaterial color="#5b3924" roughness={.42}/></mesh>
       <mesh position={[0,-.19,0]}><boxGeometry args={[21.1,.035,.38]}/><meshStandardMaterial color="#a17a49" metalness={.3} roughness={.38}/></mesh>
@@ -360,7 +432,7 @@ function App() {
   const updateStatus = (status: ReadingStatus) => { if (!selected) return; updateBook({ ...selected, status, page: status === 'finished' && selected.pages ? selected.pages : selected.page }) }
   const progress = (b: Book) => b.pages ? Math.round(Math.min(100, b.page / b.pages * 100)) : b.status === 'finished' ? 100 : 0
   return <main className="app-shell">
-    <Canvas camera={{ position: [0, 1.65, 7], fov: 62 }} shadows dpr={[1, 1.15]} gl={{ antialias: true, toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 1.12 }}>
+    <Canvas camera={{ position: [0, 1.78, 7], fov: 62 }} shadows dpr={[1, 1.15]} gl={{ antialias: true, toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 1.12 }}>
       <Room books={books} onSelect={setSelected} onScroll={() => setShowScroll(true)} />\n      <FirstPersonMovement />
     </Canvas>
     <header className="topbar">
