@@ -295,7 +295,41 @@ function Fireplace({ position, rotation = 0 }: { position: [number,number,number
   </group>
 }
 
-function FirstPersonMovement() {
+function ForestDoor({ onOpenChange }: { onOpenChange: (open: boolean) => void }) {
+  const hinge = useRef<THREE.Group>(null)
+  const [open, setOpen] = useState(false)
+  useEffect(() => { onOpenChange(open) }, [open, onOpenChange])
+  useFrame((_, delta) => {
+    if (hinge.current) hinge.current.rotation.y = THREE.MathUtils.damp(hinge.current.rotation.y, open ? Math.PI / 2 : 0, 5, delta)
+  })
+  return <group position={[11,0,3.4]}>
+    {/* Marco de nogal y dintel */}
+    <mesh position={[0,1.52,0]} castShadow receiveShadow><boxGeometry args={[.34,3.08,.22]}/><meshStandardMaterial color="#24150f" roughness={.62}/></mesh>
+    {[-.08,2.88].map(z=><mesh key={z} position={[0,1.52,z]} castShadow><boxGeometry args={[.34,3.04,.22]}/><meshStandardMaterial color="#684329" roughness={.42}/></mesh>)}
+    <mesh position={[0,3.04,1.4]} castShadow><boxGeometry args={[.42,.24,3.0]}/><meshStandardMaterial color="#9a7546" metalness={.25} roughness={.42}/></mesh>
+    <mesh position={[-.015,1.52,1.4]}><boxGeometry args={[.08,2.82,2.76]}/><meshStandardMaterial color="#9b7545" metalness={.32} roughness={.42}/></mesh>
+    <group ref={hinge}>
+      <group position={[0,0,0]}>
+        <mesh position={[0,1.46,1.38]} castShadow receiveShadow onClick={(e) => { e.stopPropagation(); setOpen(v => !v) }}>
+          <boxGeometry args={[.16,2.84,2.68]}/>
+          <meshStandardMaterial color="#3a2116" roughness={.48}/>
+        </mesh>
+        {[.55,1.42,2.28].map(y=><group key={y}>
+          <mesh position={[-.092,y,1.38]} onClick={(e)=>{e.stopPropagation();setOpen(v=>!v)}}><boxGeometry args={[.018,.065,2.35]}/><meshStandardMaterial color="#a17a49" metalness={.55} roughness={.34}/></mesh>
+        </group>)}
+        {[-.35,.35].map(z=><mesh key={z} position={[-.095,1.46,1.38+z]} onClick={(e)=>{e.stopPropagation();setOpen(v=>!v)}}><boxGeometry args={[.02,2.48,.055]}/><meshStandardMaterial color="#6e4a2c" roughness={.38}/></mesh>)}
+        <mesh position={[-.14,1.35,2.42]} onClick={(e)=>{e.stopPropagation();setOpen(v=>!v)}}><sphereGeometry args={[.085,16,12]}/><meshStandardMaterial color="#c19a57" metalness={.9} roughness={.2}/></mesh>
+        <mesh position={[-.15,1.35,2.32]}><cylinderGeometry args={[.035,.035,.12,12]}/><meshStandardMaterial color="#b18a52" metalness={.9} roughness={.2}/></mesh>
+      </group>
+    </group>
+    <group position={[10.76,3.35,4.8]} rotation={[0,Math.PI/2,0]} onClick={(e)=>{e.stopPropagation();setOpen(v=>!v)}}>
+      <Text fontSize={.19} color="#e5c58b" anchorX="center" anchorY="middle" outlineWidth={.012} outlineColor="#1b100a">{open ? 'REGRESAR A LA BIBLIOTECA' : 'SALIR AL BOSQUE'}</Text>
+    </group>
+    <pointLight position={[.3,2.2,1.4]} color="#c6a16a" intensity={open ? 1.8 : .65} distance={4}/>
+  </group>
+}
+
+function FirstPersonMovement({ doorOpen }: { doorOpen: boolean }) {
   const { camera } = useThree()
   const keys = useRef<Record<string, boolean>>({})
   const direction = useRef(new THREE.Vector3())
@@ -303,26 +337,37 @@ function FirstPersonMovement() {
   const forward = useRef(new THREE.Vector3())
   const walkTime = useRef(0)
   const colliders = useMemo(() => [
-    // Libreros laterales
-    { minX:-10.65, maxX:-5.35, minZ:-15.25, maxZ:-12.72 },
-    { minX:5.35, maxX:10.65, minZ:-15.25, maxZ:-12.72 },
-    { minX:-10.65, maxX:-5.35, minZ:-8.25, maxZ:-5.72 },
-    { minX:5.35, maxX:10.65, minZ:-8.25, maxZ:-5.72 },
-    // Librero del muro del fondo
-    { minX:-2.55, maxX:2.55, minZ:-18.1, maxZ:-16.55 },
-    // Mesa central
-    { minX:-1.95, maxX:1.95, minZ:-5.05, maxZ:-2.95 },
-    // Sillones de lectura
-    { minX:-3.95, maxX:-2.35, minZ:-5.05, maxZ:-3.15 },
-    { minX:2.35, maxX:3.95, minZ:-5.05, maxZ:-3.15 },
-    // Columnas interiores del frente
-    { minX:-5.42, maxX:-4.58, minZ:-2.65, maxZ:-1.35 },
-    { minX:4.58, maxX:5.42, minZ:-2.65, maxZ:-1.35 }
+    // Estanterías laterales: cajas ajustadas a la profundidad física del mueble.
+    { minX:-10.42, maxX:-5.58, minZ:-14.58, maxZ:-13.22 },
+    { minX:5.58, maxX:10.42, minZ:-14.58, maxZ:-13.22 },
+    { minX:-10.42, maxX:-5.58, minZ:-7.58, maxZ:-6.22 },
+    { minX:5.58, maxX:10.42, minZ:-7.58, maxZ:-6.22 },
+    // Estantería del muro del fondo.
+    { minX:-2.48, maxX:2.48, minZ:-18.28, maxZ:-16.52 },
+    // Mesa central y sillones.
+    { minX:-1.92, maxX:1.92, minZ:-4.08, maxZ:-1.96 },
+    { minX:-3.88, maxX:-2.42, minZ:-4.92, maxZ:-3.38 },
+    { minX:2.42, maxX:3.88, minZ:-4.92, maxZ:-3.38 },
+    // Columnas interiores: dimensiones próximas a la geometría real.
+    { minX:-5.28, maxX:-4.72, minZ:-2.32, maxZ:-1.68 },
+    { minX:4.72, maxX:5.28, minZ:-2.32, maxZ:-1.68 },
+    // Chimenea del muro izquierdo.
+    { minX:-11.22, maxX:-10.02, minZ:2.62, maxZ:6.98 },
+    // Jambas de la nueva puerta exterior.
+    { minX:10.68, maxX:11.32, minZ:3.12, maxZ:3.72 },
+    { minX:10.68, maxX:11.32, minZ:5.98, maxZ:6.58 }
   ], [])
   const blocked = (x:number,z:number) => {
-    const radius = .38
-    if (x < -10.18 || x > 10.18 || z < -17.18 || z > 9.18) return true
-    return colliders.some(c => x+radius>c.minX && x-radius<c.maxX && z+radius>c.minZ && z-radius<c.maxZ)
+    const radius = .27
+    const inside = x <= 10.18
+    if (x < -10.18 || x > 30 || z < (inside ? -17.18 : -3.5) || z > (inside ? 9.18 : 13.5)) return true
+    // El umbral solo queda libre cuando la hoja está completamente abierta.
+    if (x > 10.18 && (!doorOpen || z < 3.55 || z > 6.05)) return true
+    return colliders.some(c => {
+      const closestX = THREE.MathUtils.clamp(x,c.minX,c.maxX)
+      const closestZ = THREE.MathUtils.clamp(z,c.minZ,c.maxZ)
+      return (x-closestX)**2 + (z-closestZ)**2 < radius**2
+    })
   }
   useEffect(() => {
     const down = (event: KeyboardEvent) => {
@@ -370,7 +415,7 @@ function FirstPersonMovement() {
   return null
 }
 
-function Room({ books, onSelect, onScroll }: { books: Book[]; onSelect: (b: Book) => void; onScroll: () => void }) {
+function Room({ books, onSelect, onScroll, onDoorChange }: { books: Book[]; onSelect: (b: Book) => void; onScroll: () => void; onDoorChange: (open: boolean) => void }) {
   const phaseBooks = phases.map((p, i) => books.filter(b => b.phase === p))
   return <>
     <color attach="background" args={['#100b08']} />
@@ -393,7 +438,10 @@ function Room({ books, onSelect, onScroll }: { books: Book[]; onSelect: (b: Book
     </group>)}
     {[-8,-4,0,4,8].map(x=><mesh key={x} position={[x,5.42,-4]}><boxGeometry args={[.28,.34,27.2]}/><meshStandardMaterial color="#51321f" roughness={.46}/></mesh>)}
     {([-1,1] as const).map(side => <group key={side}>
-      {[-15.8,-9,2.8].map((z,i)=><mesh key={z} position={[side*11,2.8,z]}><boxGeometry args={[.35,5.8,[4.4,2.8,14.4][i]]}/><meshStandardMaterial color="#321d13" roughness={.62}/></mesh>)}
+      {side === 1 ? <>
+        <mesh position={[side*11,2.8,-.5]}><boxGeometry args={[.35,5.8,7.8]}/><meshStandardMaterial color="#321d13" roughness={.62}/></mesh>
+        <mesh position={[side*11,2.8,8.1]}><boxGeometry args={[.35,5.8,3.8]}/><meshStandardMaterial color="#321d13" roughness={.62}/></mesh>
+      </> : [-15.8,-9,2.8].map((z,i)=><mesh key={z} position={[side*11,2.8,z]}><boxGeometry args={[.35,5.8,[4.4,2.8,14.4][i]]}/><meshStandardMaterial color="#321d13" roughness={.62}/></mesh>)}
       {[-12,-6].map(z=><group key={z}>
         <mesh position={[side*11,3.0,z-1.78]}><boxGeometry args={[.35,3.55,.16]}/><meshStandardMaterial color="#321d13" roughness={.6}/></mesh>
         <mesh position={[side*11,3.0,z+1.78]}><boxGeometry args={[.35,3.55,.16]}/><meshStandardMaterial color="#321d13" roughness={.6}/></mesh>
@@ -422,6 +470,19 @@ function Room({ books, onSelect, onScroll }: { books: Book[]; onSelect: (b: Book
       </group>)}
     </group>)}
     <Fireplace position={[-10.62,0,4.8]} rotation={Math.PI/2} />
+    <ForestDoor onOpenChange={onDoorChange}/>
+    {/* Sendero exterior: bosque visible y transitable al cruzar el umbral. */}
+    <group position={[11,0,4.8]}>
+      {[2.8,6.5,12,20].map((distance,i)=><ForestLayer key={distance} side={1} distance={distance} centerZ={0} seed={20+i}/>)}
+      <mesh position={[18,-.2,0]} rotation={[-Math.PI/2,0,0]} receiveShadow>
+        <planeGeometry args={[38,25]}/>
+        <meshStandardMaterial color="#17231a" roughness={1}/>
+      </mesh>
+      <mesh position={[3.2,.015,0]} rotation={[-Math.PI/2,0,0]}>
+        <planeGeometry args={[5.5,2.8]}/>
+        <meshStandardMaterial color="#514331" roughness={1}/>
+      </mesh>
+    </group>
     <mesh position={[0,.025,-7.4]} rotation={[-Math.PI/2,0,0]}><circleGeometry args={[3.2,64]}/><meshStandardMaterial color="#392018" roughness={.96}/></mesh>
     <mesh position={[0,.03,-7.4]} rotation={[-Math.PI/2,0,0]}><ringGeometry args={[2.88,3.02,96]}/><meshStandardMaterial color="#a17a49" metalness={.3} roughness={.55}/></mesh>
     <mesh position={[0,.034,-7.4]} rotation={[-Math.PI/2,0,0]}><ringGeometry args={[2.48,2.52,96]}/><meshStandardMaterial color="#a17a49" metalness={.3} roughness={.55}/></mesh>
@@ -467,6 +528,7 @@ function App() {
   const [showScroll, setShowScroll] = useState(true)
   const [help, setHelp] = useState(false)
   const [mobileMode, setMobileMode] = useState(false)
+  const [doorOpen, setDoorOpen] = useState(false)
   useEffect(() => { localStorage.setItem('moreno-books', JSON.stringify(books)) }, [books])
   useEffect(() => { setMobileMode(window.matchMedia('(pointer: coarse)').matches) }, [])
   const stats = useMemo(() => ({
@@ -481,7 +543,8 @@ function App() {
   const progress = (b: Book) => b.pages ? Math.round(Math.min(100, b.page / b.pages * 100)) : b.status === 'finished' ? 100 : 0
   return <main className="app-shell">
     <Canvas camera={{ position: [0, 1.78, 7], fov: 62 }} shadows dpr={[1, 1.15]} gl={{ antialias: true, toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 1.12 }}>
-      <Room books={books} onSelect={setSelected} onScroll={() => setShowScroll(true)} />\n      <FirstPersonMovement />
+      <Room books={books} onSelect={setSelected} onScroll={() => setShowScroll(true)} onDoorChange={setDoorOpen} />
+      <FirstPersonMovement doorOpen={doorOpen} />
     </Canvas>
     <header className="topbar">
       <div className="brand-mark">M</div><div><div className="brand-title">Biblioteca Moreno</div><div className="brand-subtitle">SAPIENTIA · DISCIPLINA · VIRTUS</div></div>
